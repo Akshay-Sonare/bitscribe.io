@@ -171,7 +171,11 @@ function makeCloth(cols,rows){
       let ax=0,ay=g;
       if(o.wind){const gust=.65+.35*Math.sin(t*.7)*Math.sin(t*1.9+.5);ax=o.wind*3200*gust*(.75+.25*Math.sin(t*3.1+y[p]*.02+(p%cols)*.25));ay+=o.wind*120*Math.sin(t*2.3+p*.37)}
       x[p]+=vx+ax*dt2;y[p]+=vy+ay*dt2}
-    for(const b of c.balls){const vx=(b.x-b.ox)*.995,vy=(b.y-b.oy)*.995;b.ox=b.x;b.oy=b.y;b.x+=vx;b.y+=vy+g*dt2}
+    for(const b of c.balls){const vx=(b.x-b.ox)*.9995,vy=(b.y-b.oy)*.9995;b.ox=b.x;b.oy=b.y;b.x+=vx;b.y+=vy+g*dt2}
+    // ball-on-ball bounce: swap momentum along the line between centres (restitution 0.8)
+    {const bs=c.balls;for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],b=bs[j],dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
+      if(d2>=rr*rr||!d2)continue;const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,vn=((b.x-b.ox)-(a.x-a.ox))*nx+((b.y-b.oy)-(a.y-a.oy))*ny;if(vn>=0)continue;
+      const ma=a.r*a.r,mb=b.r*b.r,J=-1.8*vn/(1/ma+1/mb);a.ox+=nx*J/ma;a.oy+=ny*J/ma;b.ox-=nx*J/mb;b.oy-=ny*J/mb;if(-vn>3)a.clack=b.clack=Math.max(a.clack||0,-vn)}}
     const lim=o.tear;let snapped=0;
     for(let it=0;it<o.iters;it++){
       const grip=o.grip??.25;for(let k=0;k<hl.length;k++){const q=hl[k];x[q]+=(c.tx+c.hx[k]-x[q])*grip;y[q]+=(c.ty+c.hy[k]-y[q])*grip}
@@ -183,12 +187,17 @@ function makeCloth(cols,rows){
         for(let p=0;p<N;p++){const dx=x[p]-bl.x,dy=y[p]-bl.y,d2=dx*dx+dy*dy;if(d2>=r2)continue;
           const d=Math.sqrt(d2)||1e-6,push=r-d,nx=dx/d,ny=dy/d,share=pin[p]||held[p]?0:.98;
           x[p]+=nx*push*share;y[p]+=ny*push*share;bl.x-=nx*push*(1-share);bl.y-=ny*push*(1-share)}}
+      // balls push each other apart, the bigger one moving less
+      const bs=c.balls;for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],b=bs[j],dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
+        if(d2>=rr*rr)continue;const d=Math.sqrt(d2)||1e-6,nx=d2?dx/d:0,ny=d2?dy/d:1,push=rr-d,ma=a.r*a.r,mb=b.r*b.r,fa=mb/(ma+mb),fb=ma/(ma+mb);
+        a.x-=nx*push*fa;a.y-=ny*push*fa;b.x+=nx*push*fb;b.y+=ny*push*fb;a.ox-=nx*push*fa;a.oy-=ny*push*fa;b.ox+=nx*push*fb;b.oy+=ny*push*fb}
       for(let p=0;p<N;p++){if(y[p]>c.floor){y[p]=c.floor;ox[p]=x[p]-(x[p]-ox[p])*.5}}
     }
     for(const b of c.balls){
-      if(b.y+b.r>c.floor){const vy=b.y-b.oy;b.y=c.floor-b.r;b.oy=b.y+vy*.45;b.ox=b.x-(b.x-b.ox)*.9;if(vy>4)b.bump=Math.max(b.bump||0,vy)}
+      if(b.y+b.r>c.floor){const vy=b.y-b.oy;b.y=c.floor-b.r;b.oy=b.y+(vy>1?vy*.55:0);b.ox=b.x-(b.x-b.ox)*.992;if(vy>4)b.bump=Math.max(b.bump||0,vy)}
       if(b.x-b.r<c.left){const vx=b.x-b.ox;b.x=c.left+b.r;b.ox=b.x+vx*.6}
-      if(b.x+b.r>c.right){const vx=b.x-b.ox;b.x=c.right-b.r;b.ox=b.x+vx*.6}}
+      if(b.x+b.r>c.right){const vx=b.x-b.ox;b.x=c.right-b.r;b.ox=b.x+vx*.6}
+      b.a=(b.a||0)+(b.x-b.ox)/b.r}
     // threads snap if they are still overstretched after the solver has had its go
     for(let k=0;k<A.length;k++){if(!alive[k])continue;const d=Math.hypot(x[B[k]]-x[A[k]],y[B[k]]-y[A[k]]);if(d>R[k]*lim){alive[k]=0;snapped++}}
     c.torn+=snapped;return snapped;
@@ -234,7 +243,7 @@ function tone(f1,f2,dur,type='sine',vol=.08){if(!set.snd||!audio())return;
 function rip(vol=.12,dur=.18){if(!set.snd||!audio())return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime;
   s.buffer=noise;f.type='bandpass';f.frequency.setValueAtTime(2400,n);f.frequency.exponentialRampToValueAtTime(700,n+dur);f.Q.value=1.2;
   g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);s.connect(f).connect(g).connect(ac.destination);s.start(n);s.stop(n+dur)}
-const sfx={click:()=>tone(660,880,.06,'square',.04),snip:()=>tone(2600,1800,.05,'square',.03),pin:()=>tone(900,1300,.08,'triangle',.06),drop:()=>tone(500,250,.15,'triangle',.06),thud:v=>tone(120,50,.25,'sine',Math.min(.18,v*.01))};
+const sfx={click:()=>tone(660,880,.06,'square',.04),snip:()=>tone(2600,1800,.05,'square',.03),pin:()=>tone(900,1300,.08,'triangle',.06),drop:()=>tone(500,250,.15,'triangle',.06),thud:v=>tone(120,50,.25,'sine',Math.min(.18,v*.01)),clack:v=>tone(700,500,.05,'triangle',Math.min(.06,v*.008))};
 
 let lastToast=0;
 function toast(msg,c='--yel',force){const now=performance.now();if(!force&&now-lastToast<900)return;lastToast=now;
@@ -305,6 +314,7 @@ function draw(){
   // balls
   for(const b of c.balls){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(b.x,floorY+2,b.r*.9*Math.max(.3,1-(floorY-b.y)/600),5,0,0,7);ctx.fill();
     ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.clip();ctx.translate(b.x,b.y);ctx.rotate(b.a||0);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(-b.r,-b.r*.18,b.r*2,b.r*.36);ctx.restore();
     const g=ctx.createRadialGradient(b.x-b.r*.4,b.y-b.r*.4,b.r*.1,b.x,b.y,b.r);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.45)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.strokeStyle='#1d1433';ctx.lineWidth=3;ctx.stroke()}
   // grab ring + snip trail
@@ -344,7 +354,7 @@ function frame(now){
       if(s){const t=performance.now();if(t-lastRip>120){lastRip=t;rip(Math.min(.16,.05+s*.02))}
         if(!ripped){ripped=true;toast(set.scene==='bridge'?'Snap! The bridge gave way':set.scene==='hammock'?'Oops, the hammock ripped':'Rrrrip!','--pink',true);if(set.scene==='bridge')sfx.thud(20)}}}
     if(n===8)acc=0;
-    for(const b of cloth.balls)if(b.bump){sfx.thud(b.bump);b.bump=0}
+    for(const b of cloth.balls){if(b.bump){sfx.thud(b.bump);b.bump=0}if(b.clack){sfx.clack(b.clack);b.clack=0}}
     const alive=cloth.alive.reduce((a,v)=>a+v,0);
     if(!shredded&&alive<cloth.A.length*.6){shredded=true;toast("That's shredded!",'--cor')}
     if(frameN++%6===0){$('s-th').textContent=alive.toLocaleString();$('s-torn').textContent=cloth.torn.toLocaleString();$('s-ball').textContent=cloth.balls.length}
