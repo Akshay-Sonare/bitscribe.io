@@ -11,6 +11,7 @@ index.html            Lab homepage
 physics/
   gravity.html        Gravity playground: an n-body simulation
   pendulum.html       Double pendulum: chaos with twin, triplet or swarm copies
+  sand.html           Falling sand: a cellular automaton sandbox
 ```
 
 ## Run it locally
@@ -39,6 +40,14 @@ Simplifications: 2D, arbitrary units (pixels, G = 100), 3 px gravitational softe
 - Checked: energy stays within 0.00001% over a chaotic minute, and small swings match the textbook normal-mode periods (2.621 s and 1.086 s for equal 1 m arms)
 
 Simplifications: point masses on massless rigid rods, and friction is a simple drag on each arm's angular speed.
+
+## Falling sand
+
+- A grid of cells where each material follows simple local rules every step: sand falls and slides diagonally, liquids also spread sideways, gases rise, heavier materials sink through lighter ones (sand, then lava, water, oil)
+- Fire spreads into wood, oil and plants and turns to smoke; water puts it out as steam; lava turns water to steam and cools into stone; plants grow into water
+- Checked: grains are conserved, sand piles settle at about 36°, water levels out, oil floats on water, and it runs about 800 steps a second on a 300 x 225 grid
+
+This one is a toy, not a physics simulation: the rules are chosen to look right, not derived from real fluid or granular physics.
 
 ## Deploying
 

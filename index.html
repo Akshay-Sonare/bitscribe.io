@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bitscribe lab</title>
-<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It opens with an animated orbiting planets scene, floating stickers and chunky colourful buttons on a dark night-sky background, then shows bright cards for the gravity playground and double pendulum physics toys, with live previews, and colourful cards for planned experiments. Similar to a playful creative coding portfolio or digital garden.">
+<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It opens with an animated orbiting planets scene, floating stickers and chunky colourful buttons on a dark night-sky background, then shows bright cards for the gravity playground, double pendulum and falling sand toys, with live previews, and colourful cards for planned experiments. Similar to a playful creative coding portfolio or digital garden.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
 <style>
@@ -72,6 +72,9 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .feat.alt:hover{transform:rotate(0) translateY(-4px)}
 .feat.alt .art{order:2;background:#0b0c12}
 .feat.alt .txt{padding:clamp(22px,3vw,40px) 12px clamp(22px,3vw,40px) clamp(22px,3vw,40px)}
+.feat.sandc{background:var(--mint);box-shadow:0 10px 0 var(--mint-d);transform:rotate(-.5deg);margin-top:44px}
+.feat.sandc .art{background:#0f1020}
+#sandp{image-rendering:pixelated}
 
 .bench{margin-top:64px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px;margin-top:24px}
@@ -136,7 +139,7 @@ footer .btn{min-height:46px;font-size:16px}
 <svg class="wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C180 0 360 0 540 30 S900 60 1080 30 1320 0 1440 20 V60 H0z" fill="currentColor"/></svg>
 <section class="exp band" id="experiments"><div class="wrap">
   <h2>Pick a toy</h2>
-  <p class="lead">Two are ready to play, and more are on the bench.</p>
+  <p class="lead">Three are ready to play, and more are on the bench.</p>
 
   <article class="feat">
     <a class="art" href="physics/gravity.html" aria-label="Open the gravity playground"><canvas id="mini"></canvas><span class="sticker" style="--c:var(--mint);--d:var(--mint-d)">Live now</span></a>
@@ -149,11 +152,21 @@ footer .btn{min-height:46px;font-size:16px}
   </article>
 
   <article class="feat alt">
-    <a class="art" href="physics/pendulum.html" aria-label="Open the double pendulum"><canvas id="pend"></canvas><span class="sticker" style="--c:var(--yel);--d:var(--yel-d)">New!</span></a>
+    <a class="art" href="physics/pendulum.html" aria-label="Open the double pendulum"><canvas id="pend"></canvas><span class="sticker" style="--c:var(--yel);--d:var(--yel-d)">Live now</span></a>
     <div class="txt">
       <h3>Double pendulum</h3>
       <ul id="feats2"></ul>
       <a class="btn" href="physics/pendulum.html">Play it
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </article>
+
+  <article class="feat sandc">
+    <a class="art" href="physics/sand.html" aria-label="Open falling sand"><canvas id="sandp"></canvas><span class="sticker" style="--c:var(--pink);--d:var(--pink-d)">New!</span></a>
+    <div class="txt">
+      <h3>Falling sand</h3>
+      <ul id="feats3"></ul>
+      <a class="btn" href="physics/sand.html">Play it
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
   </article>
@@ -196,13 +209,17 @@ const feats2=[
 const li=([i,t])=>`<li><svg viewBox="0 0 30 30" aria-hidden="true">${i}</svg>${t}</li>`;
 document.getElementById('feats').innerHTML=feats.map(li).join('');
 document.getElementById('feats2').innerHTML=feats2.map(li).join('');
+const feats3=[
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M8 22h14l-7-11z" fill="#f2c76a"/>','Paint with sand, water, stone, wood, oil, plants and lava'],
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M15 7c4 5 5 7 5 9a5 5 0 01-10 0c0-2 1-4 5-9z" fill="#ff6b4a"/>','Set a forest on fire, or pour lava into the sea'],
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M9 10v10M15 8v12M21 10v10" stroke="#7cc6ff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 3"/>','Make it rain, flood it, or shake it with an earthquake']
+];
+document.getElementById('feats3').innerHTML=feats3.map(li).join('');
 
-let sand='';for(let r=0;r<6;r++)for(let c=0;c<=r;c++)sand+=`<circle cx="${100-r*7+c*14}" cy="${30+r*12}" r="5.5" fill="${['#c99a2e','#e0b04a','#f2c76a'][(r+c)%3]}"/>`;
 let cloth='';for(let i=0;i<6;i++)cloth+=`<path d="M${40+i*24} 20 Q${40+i*24+(i-2.5)*3} 70 ${40+i*24+(i-2.5)*6} 95" stroke="${D}" stroke-width="2" fill="none"/>`;
 for(let j=0;j<5;j++)cloth+=`<path d="M40 ${20+j*19} Q100 ${35+j*24} 160 ${20+j*19}" stroke="${D}" stroke-width="2" fill="none"/>`;
 const bench=[
   ['Cloth simulation','A sheet of springs you can drag, drape and tear.','--sky','-1.5deg',cloth+`<circle cx="40" cy="20" r="5" fill="${D}"/><circle cx="160" cy="20" r="5" fill="${D}"/>`],
-  ['Falling sand','Paint with sand, water, fire and wood, each with its own rules.','--yel','1.2deg',sand],
   ['Ink in water','A swirly fluid you stir with your mouse.','--mint','1.5deg',`<path d="M100 55 m0 0 a6 6 0 1 1 12 0 a14 14 0 1 1 -28 0 a22 22 0 1 1 44 0 a30 30 0 1 1 -60 0 a38 38 0 1 1 76 0" stroke="${D}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`]
 ];
 document.getElementById('bench').innerHTML=bench.map(([n,d,c,r,art])=>`<article class="card" style="--c:var(${c});--d:var(${c}-d);--r:${r}"><span class="sticker soon">Coming soon</span><svg viewBox="0 0 200 110" aria-hidden="true">${art}</svg><h3>${n}</h3><p>${d}</p></article>`).join('');
@@ -283,6 +300,29 @@ function pendPreview(cv){
   requestAnimationFrame(draw);
 }
 pendPreview(document.getElementById('pend'));
+
+function sandPreview(cv){
+  const c=90,r=56,T=new Uint8Array(c*r),ctx=cv.getContext('2d');cv.width=c;cv.height=r;
+  const img=ctx.createImageData(c,r),u=new Uint32Array(img.data.buffer);
+  const pal=[0xff20100f,0xff6ac7f2,0xff58b8e6,0xff7ad3f8,0xffeb8c3a,0xfff0a24a];
+  let t=0,src=c/2;
+  const reset=()=>{T.fill(0);for(let x=0;x<c;x++)T[(r-1)*c+x]=0;t=0};
+  function step(){
+    if(t<900){for(let k=0;k<2;k++){const x=(src+(Math.random()*5|0)-2)|0;if(!T[x])T[x]=t>500?4+(Math.random()*2|0):1+(Math.random()*3|0)}}
+    src=c/2+Math.sin(t/90)*c*.3;
+    for(let y=r-2;y>=0;y--)for(let q=0;q<c;q++){const x=(y+t)&1?q:c-1-q,i=y*c+x,v=T[i];if(!v)continue;
+      const d=i+c,water=v>=4;if(!T[d]){T[d]=v;T[i]=0;continue}
+      const s=Math.random()<.5?-1:1;
+      if(x+s>=0&&x+s<c&&!T[d+s]){T[d+s]=v;T[i]=0;continue}
+      if(x-s>=0&&x-s<c&&!T[d-s]){T[d-s]=v;T[i]=0;continue}
+      if(water&&x+s>=0&&x+s<c&&!T[i+s]){T[i+s]=v;T[i]=0}}
+    if(++t>1500)reset();
+  }
+  function draw(){if(!still)step();for(let i=0;i<T.length;i++)u[i]=pal[T[i]];ctx.putImageData(img,0,0);if(!still)requestAnimationFrame(draw)}
+  if(still)for(let k=0;k<700;k++)step();
+  requestAnimationFrame(draw);
+}
+sandPreview(document.getElementById('sandp'));
 }
 </script>
 </body>
