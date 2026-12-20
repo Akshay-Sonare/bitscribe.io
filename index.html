@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bitscribe lab</title>
+<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It introduces the lab with an animated orbiting planets scene on a dark night-sky background and links to a gravity playground physics toy. A list of planned experiments and a short note on how the lab is built follow. Similar to a creative coding portfolio or digital garden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0c12;--ink:#eef0f6;--dim:#a6abbb;--line:#262a38;--card:#141722;--acc:#ff6b4a;--blue:#7cc6ff;--gold:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3,.logo{font-family:Unbounded,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5.2vw,54px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:20px;font-weight:500}
+p{max-width:62ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.nav{padding-block:18px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font-size:20px;text-decoration:none}
+.logo span{color:var(--acc)}
+.nav nav{display:flex;gap:6px}
+.nav nav a{text-decoration:none;color:var(--dim);padding:10px 12px;border-radius:8px}
+.nav nav a:hover,.nav nav a:focus-visible{color:var(--ink);background:var(--card)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center;min-height:min(78vh,680px)}
+.hero p{font-size:18px;color:var(--dim);margin:20px 0 28px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--acc);color:#1a0904;font-weight:600;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#orbit{width:100%;aspect-ratio:1/1;max-height:640px;display:block}
+.feat{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:28px}
+.feat .art{background:radial-gradient(circle at 40% 45%,#2a1d14 0,#0b0c12 70%);min-height:300px;display:block;position:relative}
+.feat .art canvas{position:absolute;inset:0;width:100%;height:100%}
+.feat .txt{padding:clamp(22px,3vw,40px)}
+.feat .tag{display:inline-block;font-size:13px;font-weight:600;color:#1a0904;background:var(--gold);border-radius:6px;padding:2px 8px;margin-bottom:14px}
+.feat ul{padding-left:20px;color:var(--dim);margin:14px 0 24px}
+.feat li{margin:4px 0}
+.bench{margin-top:44px}
+.bench h3{margin-bottom:6px}
+.row{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) auto;gap:8px 20px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}
+.row b{font-weight:600}
+.row span{color:var(--dim)}
+.row i{font-style:normal;font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.about{background:#11131b;border-block:1px solid var(--line)}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.steps{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.steps svg{width:44px;height:44px}
+.steps b{display:block}
+.steps span{color:var(--dim)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--dim);font-size:14px}
+@media(max-width:820px){.hero .wrap,.feat,.about .wrap{grid-template-columns:minmax(0,1fr)}.hero .wrap{min-height:0}#orbit{max-height:420px;aspect-ratio:4/3}.row{grid-template-columns:minmax(0,1fr) auto}.row span{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header class="nav band"><div class="wrap">
+  <a class="logo" href="index.html">bitscribe<span>.io</span></a>
+  <nav><a href="#experiments">Experiments</a><a href="#about">About</a></nav>
+</div></header>
+
+<section class="hero band"><div class="wrap">
+  <div>
+    <h1>A small lab for playable code</h1>
+    <p>bitscribe is where I build little experiments, like physics toys, generative art and odd tools, and leave them out for anyone to poke at.</p>
+    <a class="btn" href="physics/gravity.html">Open the gravity playground →</a>
+  </div>
+  <canvas id="orbit" role="img" aria-label="Planets orbiting a glowing star"></canvas>
+</div></section>
+
+<section class="band" id="experiments"><div class="wrap">
+  <h2>Experiments</h2>
+  <p style="color:var(--dim)">Each one is a single page that runs in your browser. Nothing to install.</p>
+
+  <article class="feat">
+    <a class="art" href="physics/gravity.html" aria-label="Open the gravity playground"><canvas id="mini"></canvas></a>
+    <div class="txt">
+      <span class="tag">Live</span>
+      <h3>Gravity playground</h3>
+      <ul>
+        <li>Fling planets with your finger or mouse and watch them orbit, slingshot or crash.</li>
+        <li>Load a solar system, binary stars or the famous three-body figure eight.</li>
+        <li>Tune gravity and time speed, and see a predicted path before you let go.</li>
+      </ul>
+      <a class="btn" href="physics/gravity.html">Play</a>
+    </div>
+  </article>
+
+  <div class="bench">
+    <h3>On the bench</h3>
+    <p style="color:var(--dim);margin-top:0">Ideas lined up next.</p>
+    <div id="bench"></div>
+  </div>
+</div></section>
+
+<section class="about band" id="about"><div class="wrap">
+  <div>
+    <h2>About the lab</h2>
+    <p>The name says it: a scribe for bits. This is a notebook of things I make to learn how they work. Every experiment is plain HTML, CSS and JavaScript, drawn on a canvas, so you can read the source in any browser.</p>
+  </div>
+  <ul class="steps" id="steps"></ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span>© 2026 bitscribe.io</span>
+  <a href="#experiments">Back to experiments ↑</a>
+</div></footer>
+
+<script>
+{
+const bench=[
+  ['Cloth simulation','A sheet of springs you can drag, drape and tear.'],
+  ['Falling sand','Paint with sand, water, fire and wood, each with its own rules.'],
+  ['Double pendulum','Two nearly identical starts that drift apart into chaos.'],
+  ['Ink in water','A fluid you stir with the mouse.']
+];
+document.getElementById('bench').innerHTML=bench.map(([n,d])=>`<div class="row"><b>${n}</b><span>${d}</span><i>Planned</i></div>`).join('');
+
+const ico=(c,inner)=>`<svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1c2030"/>${inner.replace(/C/g,c)}</svg>`;
+const steps=[
+  [ico('#ff6b4a','<path d="M14 14h16M14 22h16M14 30h10" stroke="C" stroke-width="3" stroke-linecap="round"/>'),'One file per experiment','No build step and no framework, just a page you can open.'],
+  [ico('#7cc6ff','<circle cx="22" cy="22" r="6" fill="C"/><circle cx="22" cy="22" r="13" fill="none" stroke="C" stroke-width="2" stroke-dasharray="3 4"/>'),'Real maths underneath','The gravity toy runs an n-body simulation with a leapfrog integrator.'],
+  [ico('#ffd166','<path d="M12 30l7-7 5 5 8-12" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),'Built in public','New experiments land here as they get finished.']
+];
+document.getElementById('steps').innerHTML=steps.map(([i,b,s])=>`<li>${i}<div><b>${b}</b><span>${s}</span></div></li>`).join('');
+
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const planets=[[0.30,'#7cc6ff',5,1.0],[0.46,'#ff7aa8',7,0.62],[0.64,'#ffd166',9,0.4],[0.82,'#c9b6ff',4,0.27],[0.95,'#8ee3d1',3,0.2]];
+function scene(cv,big){
+  const ctx=cv.getContext('2d');let w=0,h=0,d=1,stars=[];
+  const fit=()=>{d=devicePixelRatio||1;w=cv.clientWidth;h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
+    let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;stars=Array.from({length:big?140:70},()=>[r()*w,r()*h,r()*1.2+.3,r()*.6+.2]);};
+  const ro=new ResizeObserver(fit);ro.observe(cv);
+  function draw(t){
+    ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+    for(const[x,y,r,a]of stars){ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.fillRect(x,y,r,r)}
+    ctx.globalAlpha=1;
+    const cx=w/2,cy=h/2,R=Math.min(w,h)*.47,tilt=.42;
+    ctx.lineWidth=1;
+    for(const[k]of planets){ctx.strokeStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.ellipse(cx,cy,R*k,R*k*tilt,0,0,7);ctx.stroke()}
+    const pos=planets.map(([k,c,s,sp],i)=>{const a=t*.00035*sp+i*1.7;return{x:cx+Math.cos(a)*R*k,y:cy+Math.sin(a)*R*k*tilt,c,s:s*(big?1:.8)*(.8+.4*(Math.sin(a)+1)/2),z:Math.sin(a),a,k,sp}});
+    const body=p=>{
+      // trail
+      ctx.strokeStyle=p.c;ctx.lineWidth=2;
+      for(let j=0;j<4;j++){ctx.globalAlpha=.08+j*.08;ctx.beginPath();ctx.ellipse(cx,cy,R*p.k,R*p.k*tilt,0,p.a-.5+j*.125,p.a-.5+(j+1)*.125);ctx.stroke()}
+      ctx.globalAlpha=1;
+      ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();
+      const dx=cx-p.x,dy=cy-p.y,l=Math.hypot(dx,dy)||1;
+      const g=ctx.createRadialGradient(p.x+dx/l*p.s*.6,p.y+dy/l*p.s*.6,p.s*.2,p.x,p.y,p.s*1.3);
+      g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(5,5,15,.75)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();
+    };
+    pos.filter(p=>p.z<0).forEach(body);
+    const sr=Math.min(w,h)*(big?.075:.09);
+    const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,sr*4);
+    glow.addColorStop(0,'rgba(255,200,120,.55)');glow.addColorStop(.3,'rgba(255,107,74,.18)');glow.addColorStop(1,'rgba(255,107,74,0)');
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,sr*4,0,7);ctx.fill();
+    const core=ctx.createRadialGradient(cx-sr*.3,cy-sr*.3,sr*.1,cx,cy,sr);
+    core.addColorStop(0,'#fffaf0');core.addColorStop(1,'#ffb36b');
+    ctx.fillStyle=core;ctx.beginPath();ctx.arc(cx,cy,sr,0,7);ctx.fill();
+    pos.filter(p=>p.z>=0).forEach(body);
+    if(!still)requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+scene(document.getElementById('orbit'),true);
+scene(document.getElementById('mini'),false);
+}
+</script>
+</body>
+</html>
