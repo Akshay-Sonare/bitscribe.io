@@ -205,15 +205,18 @@ function collide(list,log){
 }
 
 const scenes={
-  solar(){const M=2000;add(0,0,0,0,M);
-    [[90,2],[140,6],[200,10],[270,4],[350,1]].forEach(([r,m],i)=>{const a=i*1.9,v=Math.sqrt(G()*M/r);add(r*Math.cos(a),r*Math.sin(a),-v*Math.sin(a),v*Math.cos(a),m)});
-    const p=bodies[3],r=16,v=Math.sqrt(G()*p.m/r);add(p.x+r,p.y,p.vx,p.vy+v,0.3)},
+  // Planets are light and spread out (like a real solar system) so the scene stays stable; the moon circles the outer giant
+  solar(){const M=3000;add(0,0,0,0,M);
+    [[80,.8],[120,2],[175,3],[250,1.2],[360,10]].forEach(([r,m],i)=>{const a=i*1.9,v=Math.sqrt(G()*(M+m)/r);add(r*Math.cos(a),r*Math.sin(a),-v*Math.sin(a),v*Math.cos(a),m)});
+    const p=bodies[5],r=15,v=Math.sqrt(G()*(p.m+.3)/r);add(p.x+r,p.y,p.vx,p.vy+v,0.3);stillCentre()},
   binary(){const m=900,a=55,v=Math.sqrt(G()*m/(4*a));add(-a,0,0,-v,m);add(a,0,0,v,m);
     [240,320].forEach((r,i)=>{const an=i*2.6,vv=Math.sqrt(G()*2*m/r);add(r*Math.cos(an),r*Math.sin(an),-vv*Math.sin(an),vv*Math.cos(an),5)})},
   eight(){const L=160,m=2000,vs=Math.sqrt(G()*m/L),p=[0.97000436,-0.24308753],v=[-0.93240737,-0.86473146];
     add(p[0]*L,p[1]*L,-v[0]/2*vs,-v[1]/2*vs,m,'#ffe2b0');add(-p[0]*L,-p[1]*L,-v[0]/2*vs,-v[1]/2*vs,m,'#ffc27a');add(0,0,v[0]*vs,v[1]*vs,m,'#fff4dc')},
   lone(){add(0,0,0,0,2000)}
 };
+// take out any net drift so the whole system stays on screen
+function stillCentre(){const tm=bodies.reduce((s,b)=>s+b.m,0),px=bodies.reduce((s,b)=>s+b.m*b.vx,0)/tm,py=bodies.reduce((s,b)=>s+b.m*b.vy,0)/tm;for(const b of bodies){b.vx-=px;b.vy-=py}}
 function load(name){bodies=[];sparks=[];set.scene=name;scenes[name]();accel(bodies);fitView();ui()}
 function fitView(){const span=set.scene==='lone'?260:set.scene==='eight'?230:380;view={x:0,y:-Math.min(60,H*.06),s:Math.max(.25,Math.min(2,Math.min(W,H*.8)/2/span*(W<500?1.35:1)))}}
 
@@ -278,11 +281,11 @@ function predict(x,y,vx,vy,m){
     if(list.some(b=>b!==me&&Math.hypot(b.x-me.x,b.y-me.y)<b.r+me.r))break}
   return pts;
 }
-function orbitVel(x,y){
+function orbitVel(x,y,m=0){
   let best=null,score=0;
   for(const b of bodies){const d2=(b.x-x)**2+(b.y-y)**2;const s=b.m/d2;if(s>score){score=s;best=b}}
   if(!best)return[0,0];
-  const dx=x-best.x,dy=y-best.y,d=Math.hypot(dx,dy)||1,v=Math.sqrt(G()*best.m/d);
+  const dx=x-best.x,dy=y-best.y,d=Math.hypot(dx,dy)||1,v=Math.sqrt(G()*(best.m+m)/d);
   return[best.vx-dy/d*v,best.vy+dx/d*v];
 }
 
@@ -297,7 +300,7 @@ stage.addEventListener('pointermove',e=>{if(!drag)return;const p=toWorld(e.clien
 stage.addEventListener('pointerup',e=>{
   if(!drag)return;const d=drag;drag=null;const m=MASS[set.type];
   const moved=Math.hypot(e.clientX-d.px,e.clientY-d.py)>6;
-  const[vx,vy]=moved?[(d.x-d.sx)*K,(d.y-d.sy)*K]:orbitVel(d.sx,d.sy);
+  const[vx,vy]=moved?[(d.x-d.sx)*K,(d.y-d.sy)*K]:orbitVel(d.sx,d.sy,m);
   add(d.sx,d.sy,vx,vy,m);accel(bodies);score.throw++;sfx.throw(m);dismissCoach();
   if(score.throw===1)toast('Nice throw!','--mint');
   else if(score.throw===10)toast('10 throws. Galaxy builder!','--lil');
@@ -334,7 +337,7 @@ function draw(dt){
     ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,1.8/view.s+1,0,7);ctx.fill()}
   ctx.globalAlpha=1;sparks=sparks.filter(p=>p.life>0);
   if(drag){const m=MASS[set.type],moved=Math.hypot(drag.x-drag.sx,drag.y-drag.sy)*view.s>6;
-    const[vx,vy]=moved?[(drag.x-drag.sx)*K,(drag.y-drag.sy)*K]:orbitVel(drag.sx,drag.sy);
+    const[vx,vy]=moved?[(drag.x-drag.sx)*K,(drag.y-drag.sy)*K]:orbitVel(drag.sx,drag.sy,m);
     const pts=predict(drag.sx,drag.sy,vx,vy,m);
     ctx.setLineDash([6/view.s,6/view.s]);ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1.5/view.s;
     ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);
@@ -347,7 +350,7 @@ function frame(t){
   const el=Math.min(.05,(t-last)/1000);last=t;
   if(!paused&&bodies.length){
     const sub=Math.ceil(4*set.sp),dt=el*set.sp/sub;
-    for(let k=0;k<sub;k++){step(bodies,dt);if(set.mg)bodies=collide(bodies,events)}
+    for(let k=0;k<sub;k++){step(bodies,dt);if(set.mg){const n=bodies.length;bodies=collide(bodies,events);if(bodies.length<n)accel(bodies)}}
     const before=bodies.length;bodies=bodies.filter(b=>Math.hypot(b.x,b.y)<6000);
     if(bodies.length<before){score.esc+=before-bodies.length;toast(say(['One got away!','Bye bye, little planet','Lost in space']),'--sky')}
     if(set.tr&&(tick++&1)===0)for(const b of bodies){b.trail.push([b.x,b.y]);if(b.trail.length>(b.m>=STAR?80:180))b.trail.shift()}

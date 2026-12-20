@@ -30,7 +30,9 @@ Then visit http://localhost:8000.
 - Newtonian gravity between every pair of bodies (F = G·m₁·m₂ / r²)
 - Leapfrog (velocity Verlet) integration, about 4 substeps per frame
 - Inelastic merges that conserve mass and momentum
-- Scenes: solar system, binary stars, the three-body figure eight, lone star
+- Scenes: solar system, binary stars, the three-body figure eight, lone star. The solar system's planets are light (at most 1/300 of the star) and spread out so it stays stable, with a moon circling the outer giant well inside its Hill sphere
+- Tap-to-orbit sets the circular speed for the combined mass of both bodies, so tapping a star beside a star gives a true circle too
+- Checked: the inner planet's orbit matches Kepler's third law within 0.2%; over 5 minutes energy holds within 0.0001% in every scene, with no crashes in the solar system; merges keep momentum exactly
 
 Simplifications: 2D, arbitrary units (pixels, G = 100), 3 px gravitational softening, and body sizes chosen for looks.
 
@@ -46,10 +48,10 @@ Simplifications: point masses on massless rigid rods, and friction is a simple d
 
 - A grid of cells where each material follows simple local rules every step: sand falls and slides diagonally, liquids also spread sideways, gases rise, heavier materials sink through lighter ones (sand, then lava, water, oil)
 - Fire spreads into wood, oil and plants and turns to smoke; water puts it out as steam; lava turns water to steam and cools into stone; plants grow into water
-- Stone, wood and plants join into rigid pieces with the cells they touch. A piece that isn't resting on the floor, sand or something solid falls as one; wood (0.6 as dense as water) floats with roughly half to three quarters of it under water, and stone sinks. Burning wood still holds weight until it turns to smoke. A "Pin stone and wood in place" switch brings back fixed blocks for building
-- Checked: grains are conserved, sand piles settle at about 36°, water levels out, oil floats on water, stone blocks fall in one piece and sink in water, wood floats part-submerged, cutting a trunk drops the tree onto its stump, and it runs about 700 steps a second on a 300 x 225 grid
+- Stone, wood and plants join into rigid pieces with the cells they touch. A piece that isn't resting on the floor, sand or something solid falls as one; wood (0.6 as dense as water) floats with about 60% of it under water (Archimedes), give or take a row as it bobs, and stone sinks. Burning wood still holds weight until it turns to smoke. A "Pin stone and wood in place" switch brings back fixed blocks for building
+- Checked: grains are conserved, sand piles settle at about 36°, layers poured in the wrong order sort themselves (sand bottom, water, oil on top), steam and smoke rise, stone blocks fall in one piece and sink in water, wood floats part-submerged, cutting a trunk drops the tree onto its stump, and it runs about 700 steps a second on a 300 x 225 grid
 
-This one is a toy, not a physics simulation: the rules are chosen to look right, not derived from real fluid or granular physics. Pieces fall straight down at one cell per step and never tip over or rotate.
+This one is a toy, not a physics simulation: the rules are chosen to look right, not derived from real fluid or granular physics. Everything falls at a steady one cell per step instead of speeding up, pieces never tip over or rotate, and water has no pressure: it levels out in an open box, but poured into one side of a U-tube it doesn't climb back up the other side.
 
 ## Deploying
 

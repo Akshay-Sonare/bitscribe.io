@@ -247,7 +247,7 @@ function makeSim(cols,rows){
         const b=i+cols;if(lab[b]!==id){const t=T[b];if(SOLID(t)||t===SAND||t===FIRE)blocked=true;else if(LRHO[t]>d){rho=Math.max(rho,LRHO[t]);sub[y]=1}}
         const a=i-cols;if(a<0)roof=true;else if(lab[a]!==id){const t=T[a];if(SOLID(t)||t===SAND)roof=true}
         for(const j of[x>0?i-1:-1,x<cols-1?i+1:-1])if(j>=0&&lab[j]!==id&&LRHO[T[j]]>d){rho=Math.max(rho,LRHO[T[j]]);sub[y]=1}}
-      const h=bot-top+1;let f=0;for(let y=top;y<=bot;y++)f+=sub[y];f/=h;
+      const h=bot-top+1;let f=0;for(let y=bot;y>=top&&sub[y];y--)f++;f/=h; // only the unbroken wet rows from the bottom count, so splashes above the waterline don't
       const sink=rho?d/rho:2; // the fraction that should sit under the surface
       if(!blocked&&f<sink){shift(n,id,cols);if(n>=12&&!rho&&n>sim.ev.fell){sim.ev.fell=n;sim.ev.wood=d<1}}
       else if(!roof&&rho&&f>sink+1/h&&R()<.5)shift(n,id,-cols);
