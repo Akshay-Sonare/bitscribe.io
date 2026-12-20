@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bitscribe lab</title>
-<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It opens with an animated orbiting planets scene, floating stickers and chunky colourful buttons on a dark night-sky background, then shows a bright card for the gravity playground physics toy and colourful cards for planned experiments. Similar to a playful creative coding portfolio or digital garden.">
+<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It opens with an animated orbiting planets scene, floating stickers and chunky colourful buttons on a dark night-sky background, then shows bright cards for the gravity playground and double pendulum physics toys, with live previews, and colourful cards for planned experiments. Similar to a playful creative coding portfolio or digital garden.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
 <style>
@@ -68,6 +68,10 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .feat li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;font-weight:700}
 .feat li svg{width:30px;height:30px}
 .feat .btn{--c:var(--deep);--d:#000;color:#fff;margin-top:6px}
+.feat.alt{background:var(--pink);box-shadow:0 10px 0 var(--pink-d);transform:rotate(.6deg);grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);margin-top:44px}
+.feat.alt:hover{transform:rotate(0) translateY(-4px)}
+.feat.alt .art{order:2;background:#0b0c12}
+.feat.alt .txt{padding:clamp(22px,3vw,40px) 12px clamp(22px,3vw,40px) clamp(22px,3vw,40px)}
 
 .bench{margin-top:64px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px;margin-top:24px}
@@ -98,6 +102,8 @@ footer .btn{min-height:46px;font-size:16px}
   #orbit{max-height:440px;aspect-ratio:1/1}
   .feat .txt{padding:6px 22px 26px}
   .feat .art{min-height:240px}
+  .feat.alt .art{order:0}
+  .feat.alt .txt{padding:6px 22px 26px}
 }
 @media(max-width:480px){.nav nav a{padding:12px}.logo{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -130,7 +136,7 @@ footer .btn{min-height:46px;font-size:16px}
 <svg class="wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C180 0 360 0 540 30 S900 60 1080 30 1320 0 1440 20 V60 H0z" fill="currentColor"/></svg>
 <section class="exp band" id="experiments"><div class="wrap">
   <h2>Pick a toy</h2>
-  <p class="lead">One is ready to play, and more are on the bench.</p>
+  <p class="lead">Two are ready to play, and more are on the bench.</p>
 
   <article class="feat">
     <a class="art" href="physics/gravity.html" aria-label="Open the gravity playground"><canvas id="mini"></canvas><span class="sticker" style="--c:var(--mint);--d:var(--mint-d)">Live now</span></a>
@@ -138,6 +144,16 @@ footer .btn{min-height:46px;font-size:16px}
       <h3>Gravity playground</h3>
       <ul id="feats"></ul>
       <a class="btn" href="physics/gravity.html">Play it
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </article>
+
+  <article class="feat alt">
+    <a class="art" href="physics/pendulum.html" aria-label="Open the double pendulum"><canvas id="pend"></canvas><span class="sticker" style="--c:var(--yel);--d:var(--yel-d)">New!</span></a>
+    <div class="txt">
+      <h3>Double pendulum</h3>
+      <ul id="feats2"></ul>
+      <a class="btn" href="physics/pendulum.html">Play it
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
   </article>
@@ -172,7 +188,14 @@ const feats=[
   ['<circle cx="15" cy="15" r="13" fill="#7cc6ff"/><circle cx="11" cy="15" r="4" fill="#fff"/><circle cx="20" cy="15" r="4" fill="#fff"/>','Load binary stars or the famous three-body figure eight'],
   ['<circle cx="15" cy="15" r="13" fill="#ff7aa8"/><path d="M8 15h14M15 8v14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>','Crank up gravity, speed up time, keep score of every crash']
 ];
-document.getElementById('feats').innerHTML=feats.map(([i,t])=>`<li><svg viewBox="0 0 30 30" aria-hidden="true">${i}</svg>${t}</li>`).join('');
+const feats2=[
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M15 6v8l5 6" stroke="#ffd166" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#ffd166"/>','Drag the balls to lift the arms, then let go'],
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><circle cx="11" cy="15" r="4" fill="#7cc6ff"/><circle cx="20" cy="15" r="4" fill="#8ee3d1"/>','Race twins started a hair apart and see when chaos splits them'],
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M9 15a6 6 0 1112 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M18 12l3 3 3-3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" transform="translate(-3 0)"/>','Count loop-the-loops, unleash a swarm of 20, add friction']
+];
+const li=([i,t])=>`<li><svg viewBox="0 0 30 30" aria-hidden="true">${i}</svg>${t}</li>`;
+document.getElementById('feats').innerHTML=feats.map(li).join('');
+document.getElementById('feats2').innerHTML=feats2.map(li).join('');
 
 let sand='';for(let r=0;r<6;r++)for(let c=0;c<=r;c++)sand+=`<circle cx="${100-r*7+c*14}" cy="${30+r*12}" r="5.5" fill="${['#c99a2e','#e0b04a','#f2c76a'][(r+c)%3]}"/>`;
 let cloth='';for(let i=0;i<6;i++)cloth+=`<path d="M${40+i*24} 20 Q${40+i*24+(i-2.5)*3} 70 ${40+i*24+(i-2.5)*6} 95" stroke="${D}" stroke-width="2" fill="none"/>`;
@@ -180,7 +203,6 @@ for(let j=0;j<5;j++)cloth+=`<path d="M40 ${20+j*19} Q100 ${35+j*24} 160 ${20+j*1
 const bench=[
   ['Cloth simulation','A sheet of springs you can drag, drape and tear.','--sky','-1.5deg',cloth+`<circle cx="40" cy="20" r="5" fill="${D}"/><circle cx="160" cy="20" r="5" fill="${D}"/>`],
   ['Falling sand','Paint with sand, water, fire and wood, each with its own rules.','--yel','1.2deg',sand],
-  ['Double pendulum','Two nearly identical swings that drift apart into chaos.','--pink','-1deg',`<line x1="40" y1="14" x2="160" y2="14" stroke="${D}" stroke-width="3" stroke-linecap="round"/><path d="M100 14L72 52L104 88" stroke="${D}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="72" cy="52" r="8" fill="${D}"/><circle cx="104" cy="88" r="10" fill="#fff" stroke="${D}" stroke-width="3"/><path d="M60 96 Q100 110 140 80" stroke="${D}" stroke-dasharray="4 5" stroke-width="2" fill="none"/>`],
   ['Ink in water','A swirly fluid you stir with your mouse.','--mint','1.5deg',`<path d="M100 55 m0 0 a6 6 0 1 1 12 0 a14 14 0 1 1 -28 0 a22 22 0 1 1 44 0 a30 30 0 1 1 -60 0 a38 38 0 1 1 76 0" stroke="${D}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`]
 ];
 document.getElementById('bench').innerHTML=bench.map(([n,d,c,r,art])=>`<article class="card" style="--c:var(${c});--d:var(${c}-d);--r:${r}"><span class="sticker soon">Coming soon</span><svg viewBox="0 0 200 110" aria-hidden="true">${art}</svg><h3>${n}</h3><p>${d}</p></article>`).join('');
@@ -232,6 +254,35 @@ function scene(cv,big){
 }
 scene(document.getElementById('orbit'),true);
 scene(document.getElementById('mini'),false);
+
+function pendPreview(cv){
+  const ctx=cv.getContext('2d');let w=0,h=0,d=1;
+  const fit=()=>{d=devicePixelRatio||1;w=cv.clientWidth;h=cv.clientHeight;cv.width=w*d;cv.height=h*d};
+  const pro=new ResizeObserver(fit);pro.observe(cv);
+  const g=9.81;
+  const f=(a1,a2,w1,w2)=>{const q=a1-a2,den=3-Math.cos(2*q);
+    return[w1,w2,(-3*g*Math.sin(a1)-g*Math.sin(a1-2*a2)-2*Math.sin(q)*(w2*w2+w1*w1*Math.cos(q)))/den,
+      (2*Math.sin(q)*(2*w1*w1+2*g*Math.cos(a1)+w2*w2*Math.cos(q)))/den]};
+  const rk=(s,k)=>{const a=f(...s),b=f(...s.map((v,i)=>v+a[i]*k/2)),c=f(...s.map((v,i)=>v+b[i]*k/2)),e=f(...s.map((v,i)=>v+c[i]*k));return s.map((v,i)=>v+k/6*(a[i]+2*b[i]+2*c[i]+e[i]))};
+  const cols=['#7cc6ff','#8ee3d1'];let P,trails,age,last=0;
+  const reset=()=>{P=[[110*Math.PI/180,150*Math.PI/180,0,0],[110*Math.PI/180,150.2*Math.PI/180,0,0]];trails=[[],[]];age=0};reset();
+  function draw(t){
+    const dt=Math.min(.05,(t-(last||t))/1000);last=t;
+    if(!still){for(let n=0;n<8;n++)P=P.map(s=>rk(s,dt/8));age+=dt;if(age>18)reset()}
+    ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#0b0c12';ctx.fillRect(0,0,w,h);
+    const ox=w/2,oy=h*.4,L=Math.min(w,h)*.28;
+    P.forEach((s,i)=>{const x1=ox+L*Math.sin(s[0]),y1=oy+L*Math.cos(s[0]),x2=x1+L*Math.sin(s[1]),y2=y1+L*Math.cos(s[1]);
+      trails[i].push([x2,y2]);if(trails[i].length>160)trails[i].shift();
+      ctx.strokeStyle=cols[i];ctx.lineWidth=2;ctx.globalAlpha=.55;ctx.beginPath();trails[i].forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.globalAlpha=1;
+      ctx.lineCap='round';ctx.strokeStyle='#1d1433';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      ctx.strokeStyle=i?cols[i]:'#efeaff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      for(const[x,y]of[[x1,y1],[x2,y2]]){ctx.fillStyle=cols[i];ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#1d1433';ctx.stroke()}});
+    ctx.fillStyle='#ffd166';ctx.strokeStyle='#1d1433';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(ox,oy,6,0,7);ctx.fill();ctx.stroke();
+    if(!still)requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+pendPreview(document.getElementById('pend'));
 }
 </script>
 </body>

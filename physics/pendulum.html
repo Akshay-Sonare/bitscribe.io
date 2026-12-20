@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double pendulum</title>
+<meta name="claude:search" content="An interactive double pendulum chaos toy. Drag the balls to lift the arms, let go and watch them swing, loop and tumble, with twin, triplet or swarm copies started a hair apart that drift into completely different paths. It has chunky colourful game-style buttons, glowing trails, loop and chaos counters, and sliders for gravity, friction, weight and arm length. Similar to a chaos theory or butterfly effect demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--deep:#1d1433;--glass:rgba(24,19,48,.86);--edge:#3a3266;--yel:#ffd166;--yel-d:#c99a2e;--cor:#ff6b4a;--cor-d:#b8432b;--sky:#7cc6ff;--sky-d:#3f86c0;--pink:#ff7aa8;--pink-d:#c04673;--mint:#8ee3d1;--mint-d:#45a491;--lil:#c9b6ff;--lil-d:#8a72d1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b0c12;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+a{color:inherit}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.grab{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;z-index:3}
+button,.chip{font:600 16px/1 Fredoka,system-ui,sans-serif;border:0;cursor:pointer;color:var(--deep);background:var(--c,var(--yel));box-shadow:0 4px 0 var(--d,var(--yel-d));border-radius:16px;min-height:44px;padding:0 16px;transition:transform .08s,box-shadow .08s,filter .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+button:hover,.chip:hover{filter:brightness(1.08)}
+button:active,.chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--d,var(--yel-d))}
+button:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+svg{width:22px;height:22px;flex:none}
+
+.top{top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.back{--c:#2a2450;--d:#16122e;color:#fff}
+.title{font:700 clamp(18px,2.4vw,24px)/1 Fredoka,sans-serif;background:var(--glass);border:2px solid var(--edge);border-radius:999px;padding:10px 18px;display:flex;align-items:center;gap:10px}
+.title b{font:600 14px/1 Fredoka;background:var(--pink);color:var(--deep);border-radius:999px;padding:5px 10px}
+.tools{margin-left:auto;display:flex;gap:8px}
+.ico{width:48px;min-width:48px;padding:0;border-radius:50%;--c:#2a2450;--d:#16122e;color:#fff}
+#pause{--c:var(--yel);--d:var(--yel-d);color:var(--deep)}
+.ico[aria-pressed=true]{--c:var(--lil);--d:var(--lil-d);color:var(--deep)}
+
+.stats{top:76px;left:14px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 28px)}
+.stat{background:var(--glass);border:2px solid var(--edge);border-radius:14px;padding:6px 12px;font-size:14px;display:flex;align-items:baseline;gap:6px}
+.stat b{font:700 20px/1 Fredoka;color:var(--c);font-variant-numeric:tabular-nums}
+.stat[hidden]{display:none}
+
+#dock{left:50%;bottom:16px;transform:translateX(-50%);width:min(900px,calc(100% - 28px));background:var(--glass);border:2px solid var(--edge);border-radius:26px;padding:14px 16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;align-items:end}
+#dock h2{font:600 14px/1 Fredoka;color:#cfc8f0;margin:0 0 10px}
+.picks{display:flex;gap:8px}
+.pick{--c:#2a2450;--d:#16122e;color:#fff;flex-direction:column;gap:6px;min-height:84px;width:84px;padding:8px 4px;border-radius:20px;font-size:15px}
+.pick[aria-checked=true]{--c:#3b3270;--d:#1b1640;outline:3px solid var(--pink);outline-offset:0}
+.balls{display:flex;gap:3px;height:26px;align-items:center;flex-wrap:wrap;justify-content:center;width:56px}
+.balls i{width:var(--s,14px);height:var(--s,14px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9 0,transparent 40%),var(--b);box-shadow:inset -3px -3px 0 #0004}
+.pick[aria-checked=true] .balls{animation:sway 1.6s ease-in-out infinite}
+@keyframes sway{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.scenes{display:flex;gap:10px;flex-wrap:wrap}
+.scenes button{flex:none}
+.scenes button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+
+#panel{top:76px;right:14px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 270px);overflow-y:auto;background:#1d1838;border:2px solid var(--edge);border-radius:22px;padding:18px;display:grid;gap:14px;box-shadow:0 18px 40px #0008;transform-origin:top right;animation:pop .18s ease-out}
+#panel[hidden]{display:none}
+#panel h2{font:700 20px/1 Fredoka;margin:0}
+.sl{display:grid;grid-template-columns:1fr auto;gap:6px;font:600 15px Fredoka}
+.sl output{background:var(--c);color:var(--deep);border-radius:8px;padding:2px 8px;font-size:14px}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:#3a3266}
+input[type=range]::-moz-range-track{height:12px;border-radius:99px;background:#3a3266}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 3px 0 #0006}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:4px solid #fff}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 15px Fredoka;cursor:pointer;min-height:40px}
+.sw input{-webkit-appearance:none;appearance:none;width:54px;height:30px;border-radius:99px;background:#3a3266;position:relative;cursor:pointer;transition:background .15s;flex:none;margin:0}
+.sw input::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--c)}
+.sw input:checked::after{left:28px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 button{--c:#2a2450;--d:#16122e;color:#fff}
+.keys{font-size:13px;color:#b9b2dc;margin:0}
+
+#toasts{top:128px;left:50%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 28px)}
+.toast{font:700 18px/1.15 Fredoka;background:var(--c);color:var(--deep);padding:12px 18px;border-radius:16px;box-shadow:0 4px 0 var(--d);text-align:center;animation:pop .25s cubic-bezier(.3,1.6,.5,1),out .3s 2.4s forwards}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes out{to{transform:translateY(-10px);opacity:0}}
+#coach{left:50%;bottom:200px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);pointer-events:none;text-align:center;transition:opacity .4s}
+#coach.gone{opacity:0}
+#coach p{font:700 20px/1.1 Fredoka;background:var(--yel);color:var(--deep);border-radius:18px;padding:12px 18px;margin:0;box-shadow:0 4px 0 var(--yel-d);animation:wig 2.4s ease-in-out infinite}
+#coach small{display:block;font:500 14px Nunito;margin-top:4px}
+@keyframes wig{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-4px)}}
+
+@media(max-width:720px){
+  .title span{display:none}
+  .title{padding:10px 14px}
+  .tools{gap:6px}.ico{width:44px;min-width:44px;min-height:44px}
+  .stats{top:70px}.stat{font-size:13px;padding:5px 9px}.stat b{font-size:17px}
+  #dock{grid-template-columns:minmax(0,1fr);bottom:10px;padding:12px;gap:10px}
+  .pick{min-height:70px;width:auto;flex:1}
+  .scenes{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px}
+  #panel{top:70px;max-height:calc(100% - 300px)}
+  .back span{display:none}
+}
+@media(max-width:420px){#tool-snd{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" aria-label="Double pendulum simulation"></canvas></div>
+
+<div class="ui top">
+  <a class="chip back" href="../index.html" aria-label="Back to the lab"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lab</span></a>
+  <div class="title"><span>Double pendulum</span><b id="badge">Twins</b></div>
+  <div class="tools">
+    <button class="ico" id="pause" aria-label="Pause"></button>
+    <button class="ico" id="tool-reset" aria-label="Restart the scene"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="ico" id="tool-snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ico" id="tool-set" aria-label="Settings" aria-pressed="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+  </div>
+</div>
+
+<div class="ui stats">
+  <div class="stat" style="--c:var(--sky)">Time <b id="s-t">0.0s</b></div>
+  <div class="stat" style="--c:var(--yel)">Loops <b id="s-loop">0</b></div>
+  <div class="stat" id="split" style="--c:var(--pink)">Split at <b id="s-split">–</b></div>
+  <div class="stat" style="--c:var(--mint)">Energy kept <b id="s-e">100%</b></div>
+</div>
+
+<div class="ui" id="toasts" aria-live="polite"></div>
+<div class="ui" id="coach"><p>Drag a ball to lift it, then let go<small>the twins start a hair apart. Watch them split.</small></p></div>
+
+<section class="ui" id="panel" hidden aria-label="Settings">
+  <h2>Tweak the pendulum</h2>
+  <label class="sl" style="--c:var(--yel)">Gravity<output id="g-o"></output><input type="range" id="g" min="0.2" max="3" step="0.1" value="1"></label>
+  <label class="sl" style="--c:var(--sky)">Time speed<output id="sp-o"></output><input type="range" id="sp" min="0.25" max="3" step="0.25" value="1"></label>
+  <label class="sl" style="--c:var(--cor)">Air friction<output id="fr-o"></output><input type="range" id="fr" min="0" max="0.5" step="0.05" value="0"></label>
+  <label class="sl" style="--c:var(--pink)">Lower ball weight<output id="mr-o"></output><input type="range" id="mr" min="0.2" max="4" step="0.1" value="1"></label>
+  <label class="sl" style="--c:var(--mint)">Lower arm length<output id="lr-o"></output><input type="range" id="lr" min="0.4" max="2" step="0.1" value="1"></label>
+  <label class="sl" style="--c:var(--lil)">How far apart the copies start<output id="dx-o"></output><input type="range" id="dx" min="-3" max="0" step="1" value="-1"></label>
+  <label class="sw" style="--c:var(--mint)">Show trails<input type="checkbox" id="tr" checked></label>
+  <div class="row2">
+    <button id="clr">Clear trails</button>
+    <button id="defaults">Default settings</button>
+  </div>
+  <p class="keys">Keys: Space pauses, R restarts, T toggles trails. Drag any ball to set a new start.</p>
+</section>
+
+<nav class="ui" id="dock" aria-label="Pendulum controls">
+  <div>
+    <h2>How many?</h2>
+    <div class="picks" role="radiogroup" aria-label="Number of pendulums" id="picks"></div>
+  </div>
+  <div>
+    <h2>Pick a start</h2>
+    <div class="scenes" id="presets">
+      <button data-p="gentle" style="--c:var(--mint);--d:var(--mint-d)">Gentle swing</button>
+      <button data-p="drop" style="--c:var(--yel);--d:var(--yel-d)">Big drop</button>
+      <button data-p="upside" style="--c:var(--pink);--d:var(--pink-d)">Upside down</button>
+      <button data-p="spin" style="--c:var(--lil);--d:var(--lil-d)">Wild spin</button>
+    </div>
+  </div>
+</nav>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const D2R=Math.PI/180,TAU=Math.PI*2;
+const DEF={n:2,g:1,sp:1,fr:0,mr:1,lr:1,dx:-1,tr:true,snd:true,scene:'drop'};
+let set={...DEF};
+let P=[],t=0,loops=0,lastK=0,splitAt=null,E0=1,paused=false,drag=null;
+let W=0,H=0,dpr=1,ox=0,oy=0,S=100,bg=null;
+const COUNTS=[[1,'Solo'],[2,'Twins'],[3,'Triplets'],[20,'Swarm']];
+const COL=['#ffd166','#ff7aa8','#7cc6ff','#8ee3d1','#c9b6ff','#ffa36c'];
+const colour=(i,n)=>n>6?`hsl(${(42+i*(300/n))%360} 95% 70%)`:COL[i];
+const SCENES={gentle:[20,20,0,0],drop:[110,150,0,0],upside:[179,180,0,0],spin:[0,0,0,14]};
+
+/* ---------- physics: exact equations of motion, RK4 ---------- */
+const arms=()=>{const l1=2/(1+set.lr);return[l1,2-l1]};
+const grav=()=>9.81*set.g;
+function deriv(a1,a2,w1,w2){
+  const[l1,l2]=arms(),g=grav(),m1=1,m2=set.mr,d=a1-a2,den=2*m1+m2-m2*Math.cos(2*d);
+  const al1=(-g*(2*m1+m2)*Math.sin(a1)-m2*g*Math.sin(a1-2*a2)-2*Math.sin(d)*m2*(w2*w2*l2+w1*w1*l1*Math.cos(d)))/(l1*den);
+  const al2=(2*Math.sin(d)*(w1*w1*l1*(m1+m2)+g*(m1+m2)*Math.cos(a1)+w2*w2*l2*m2*Math.cos(d)))/(l2*den);
+  return[w1,w2,al1-set.fr*w1,al2-set.fr*w2];
+}
+function rk4(p,h){
+  const s=[p.a1,p.a2,p.w1,p.w2];
+  const k1=deriv(...s);
+  const k2=deriv(...s.map((v,i)=>v+k1[i]*h/2));
+  const k3=deriv(...s.map((v,i)=>v+k2[i]*h/2));
+  const k4=deriv(...s.map((v,i)=>v+k3[i]*h));
+  [p.a1,p.a2,p.w1,p.w2]=s.map((v,i)=>v+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+}
+function energy(p){
+  const[l1,l2]=arms(),g=grav(),m1=1,m2=set.mr;
+  const T=.5*m1*l1*l1*p.w1**2+.5*m2*(l1*l1*p.w1**2+l2*l2*p.w2**2+2*l1*l2*p.w1*p.w2*Math.cos(p.a1-p.a2));
+  const V=-(m1+m2)*g*l1*Math.cos(p.a1)-m2*g*l2*Math.cos(p.a2);
+  return T+V+(m1+m2)*g*l1+m2*g*l2; // zero when hanging still
+}
+const lap=a=>Math.floor((a+Math.PI)/TAU);
+function tips(p){const[l1,l2]=arms();const x1=l1*Math.sin(p.a1),y1=l1*Math.cos(p.a1);return[x1,y1,x1+l2*Math.sin(p.a2),y1+l2*Math.cos(p.a2)]}
+
+/* ---------- setup ---------- */
+function build(m){
+  const d=10**set.dx*D2R;
+  P=Array.from({length:set.n},(_,i)=>({a1:m.a1,a2:m.a2+i*d,w1:m.w1,w2:m.w2,trail:[],c:colour(i,set.n)}));
+  restart();
+}
+function restart(){t=0;loops=0;splitAt=null;lastK=lap(P[0].a2);E0=energy(P[0]);for(const p of P)p.trail=[]}
+function load(name){set.scene=name;const[a,b,w1,w2]=SCENES[name];build({a1:a*D2R,a2:b*D2R,w1,w2});ui()}
+const main=()=>({a1:P[0].a1,a2:P[0].a2,w1:P[0].w1,w2:P[0].w2});
+
+/* ---------- sound ---------- */
+let ac=null;
+function tone(f1,f2,dur,type='sine',vol=.1){
+  if(!set.snd)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+dur);
+    g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);
+    o.connect(g).connect(ac.destination);o.start(n);o.stop(n+dur)}catch(e){}
+}
+const sfx={loop:()=>tone(700,1300,.14,'triangle',.08),split:()=>tone(900,120,.6,'sawtooth',.06),click:()=>tone(660,880,.06,'square',.04),lift:()=>tone(300,500,.1,'triangle',.05)};
+
+/* ---------- feedback ---------- */
+let lastToast=0;
+function toast(msg,c='--yel',force){
+  const now=performance.now();if(!force&&now-lastToast<900)return;lastToast=now;
+  const el=document.createElement('div');el.className='toast';el.textContent=msg;
+  el.style.setProperty('--c',`var(${c})`);el.style.setProperty('--d',`var(${c}-d)`);
+  $('toasts').append(el);setTimeout(()=>el.remove(),2800);
+  while($('toasts').children.length>3)$('toasts').firstChild.remove();
+}
+let coached=false;try{coached=localStorage.getItem('bs-pend-coach')==='1'}catch(e){}
+if(coached)$('coach').classList.add('gone');
+function dismissCoach(){if(coached)return;coached=true;$('coach').classList.add('gone');try{localStorage.setItem('bs-pend-coach','1')}catch(e){}}
+const groupName=()=>({2:'twins',3:'triplets'})[set.n]||'swarm';
+
+/* ---------- layout ---------- */
+function resize(){
+  dpr=devicePixelRatio||1;W=stage.clientWidth;H=stage.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const top=W<720?118:126,bot=$('dock').offsetHeight+28,avail=Math.max(200,H-top-bot);
+  oy=top+avail/2;ox=W/2;S=Math.min(W*.44,avail*.5)/2;$('coach').style.bottom=bot+'px';
+  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;
+  const b=bg.getContext('2d');b.scale(dpr,dpr);b.fillStyle='#0b0c12';b.fillRect(0,0,W,H);
+  b.fillStyle='rgba(201,182,255,.09)';for(let x=16;x<W;x+=32)for(let y=16;y<H;y+=32){b.beginPath();b.arc(x,y,1.3,0,7);b.fill()}
+  const g=b.createRadialGradient(ox,oy,0,ox,oy,S*2.4);g.addColorStop(0,'rgba(255,122,168,.12)');g.addColorStop(1,'rgba(255,122,168,0)');
+  b.fillStyle=g;b.fillRect(0,0,W,H);
+  b.strokeStyle='rgba(255,255,255,.07)';b.setLineDash([4,8]);b.lineWidth=1.5;b.beginPath();b.arc(ox,oy,S*2,0,7);b.stroke();
+}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+
+/* ---------- drawing ---------- */
+function ball(x,y,r,c,a=1){
+  ctx.globalAlpha=a;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+r*.15,y+r*.9,r*.8,r*.25,0,0,7);ctx.fill();
+  ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(x-r*.38,y-r*.4,r*.08,x,y,r);
+  g.addColorStop(0,'rgba(255,255,255,.8)');g.addColorStop(.38,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.4)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle='#1d1433';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+  ctx.globalAlpha=1;
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);if(bg)ctx.drawImage(bg,0,0);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const swarm=P.length>6,r1=swarm?8:14,r2=(swarm?8:14)*Math.cbrt(set.mr);
+  if(set.tr){ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=swarm?1.6:2.6;
+    for(const p of P){const tr=p.trail,n=tr.length;if(n<2)continue;ctx.strokeStyle=p.c;
+      for(let q=0;q<5;q++){const a=Math.floor(n*q/5),z=Math.min(n,Math.floor(n*(q+1)/5)+1);if(z-a<2)continue;
+        ctx.globalAlpha=.06+q*.14;ctx.beginPath();ctx.moveTo(ox+tr[a][0]*S,oy+tr[a][1]*S);for(let i=a+1;i<z;i++)ctx.lineTo(ox+tr[i][0]*S,oy+tr[i][1]*S);ctx.stroke()}}
+    ctx.globalAlpha=1}
+  for(let i=P.length-1;i>=0;i--){const p=P[i],[x1,y1,x2,y2]=tips(p),first=i===0,a=first?1:swarm?.75:.8;
+    const X1=ox+x1*S,Y1=oy+y1*S,X2=ox+x2*S,Y2=oy+y2*S;
+    ctx.lineCap='round';ctx.globalAlpha=a;
+    ctx.strokeStyle='#1d1433';ctx.lineWidth=swarm?5:11;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(X1,Y1);ctx.lineTo(X2,Y2);ctx.stroke();
+    ctx.strokeStyle=first?'#efeaff':p.c;ctx.lineWidth=swarm?2.5:6;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(X1,Y1);ctx.lineTo(X2,Y2);ctx.stroke();
+    ctx.globalAlpha=1;
+    ball(X1,Y1,r1,p.c,a);ball(X2,Y2,r2,p.c,a);
+  }
+  // pivot mount
+  ctx.fillStyle='#2a2450';ctx.strokeStyle='#1d1433';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(ox-34,oy-12,68,14,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(ox,oy,8,0,7);ctx.fill();ctx.stroke();
+  if(drag){const[x1,y1,x2,y2]=tips(P[0]),x=drag.which===1?x1:x2,y=drag.which===1?y1:y2;
+    ctx.strokeStyle='#fff';ctx.setLineDash([5,6]);ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(ox+x*S,oy+y*S,(drag.which===1?r1:r2)+9,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),tick=0;
+function frame(now){
+  const el=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused&&!drag){
+    const span=el*set.sp,n=Math.max(1,Math.ceil(span/(1/600))),h=span/n;
+    for(let k=0;k<n;k++)for(const p of P)rk4(p,h);
+    t+=span;
+    const kk=lap(P[0].a2);
+    if(kk!==lastK){loops+=Math.abs(kk-lastK);lastK=kk;sfx.loop();
+      if(loops===1)toast('Loop-the-loop!','--yel');else if(loops%5===0)toast(`${loops} loops!`,'--yel')}
+    if(P.length>1&&splitAt===null){const[,,ax,ay]=tips(P[0]),[,,bx,by]=tips(P[1]);
+      if(Math.hypot(ax-bx,ay-by)>.6){splitAt=t;sfx.split();toast(`Chaos! The ${groupName()} split up after ${t.toFixed(1)}s`,'--pink',true)}}
+    if(set.tr&&(tick++&1)===0){const cap=P.length>6?70:220;for(const p of P){const[,,x,y]=tips(p);p.trail.push([x,y]);if(p.trail.length>cap)p.trail.shift()}}
+  }
+  draw();
+  $('s-t').textContent=t.toFixed(1)+'s';$('s-loop').textContent=loops;
+  $('s-split').textContent=splitAt===null?'–':splitAt.toFixed(1)+'s';
+  $('s-e').textContent=E0>1e-6?(energy(P[0])/E0*100).toFixed(set.fr?0:2)+'%':'–';
+  requestAnimationFrame(frame);
+}
+
+/* ---------- dragging ---------- */
+stage.addEventListener('pointerdown',e=>{
+  if(!$('panel').hidden)toggleSettings(false);
+  const[x1,y1,x2,y2]=tips(P[0]);const px=(e.clientX-ox)/S,py=(e.clientY-oy)/S;
+  const d1=Math.hypot(px-x1,py-y1),d2=Math.hypot(px-x2,py-y2);
+  drag={which:d1<d2?1:2};stage.setPointerCapture(e.pointerId);stage.classList.add('grab');sfx.lift();move(e);
+});
+function move(e){
+  const px=(e.clientX-ox)/S,py=(e.clientY-oy)/S,m=main();
+  if(drag.which===1)m.a1=Math.atan2(px,py);
+  else{const[l1]=arms();m.a2=Math.atan2(px-l1*Math.sin(m.a1),py-l1*Math.cos(m.a1))}
+  m.w1=0;m.w2=0;build(m);
+}
+stage.addEventListener('pointermove',e=>{if(drag)move(e)});
+const release=()=>{if(!drag)return;drag=null;stage.classList.remove('grab');restart();dismissCoach();last=performance.now()};
+stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+
+/* ---------- controls ---------- */
+const IC={
+  pause:'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  on:'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  off:'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+};
+$('picks').innerHTML=COUNTS.map(([n,label])=>{
+  const k=Math.min(n,6),s=n>6?9:n>2?12:14;
+  const balls=Array.from({length:k},(_,i)=>`<i style="--s:${s}px;--b:${colour(n>6?i*3:i,n>6?20:n)}"></i>`).join('');
+  return`<button class="pick" role="radio" data-n="${n}"><span class="balls">${balls}</span>${label}</button>`}).join('');
+const fmt={g:v=>(+v).toFixed(1)+'×',sp:v=>(+v)+'×',fr:v=>+v?(+v).toFixed(2):'None',mr:v=>(+v).toFixed(1)+'×',lr:v=>(+v).toFixed(1)+'×',dx:v=>(10**v)+'°'};
+function ui(){
+  for(const k of Object.keys(fmt)){$(k).value=set[k];$(k+'-o').textContent=fmt[k](set[k])}
+  $('tr').checked=set.tr;
+  $('pause').innerHTML=paused?IC.play:IC.pause;$('pause').setAttribute('aria-label',paused?'Play':'Pause');
+  $('tool-snd').innerHTML=set.snd?IC.on:IC.off;$('tool-snd').setAttribute('aria-pressed',set.snd);
+  for(const b of document.querySelectorAll('#presets button'))b.setAttribute('aria-pressed',b.dataset.p===set.scene);
+  for(const b of document.querySelectorAll('.pick'))b.setAttribute('aria-checked',+b.dataset.n===set.n);
+  $('badge').textContent=COUNTS.find(c=>c[0]===set.n)[1];
+  $('split').hidden=set.n===1;
+}
+function toggleSettings(open=$('panel').hidden){$('panel').hidden=!open;$('tool-set').setAttribute('aria-pressed',open)}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b){load(b.dataset.p);sfx.click()}});
+$('picks').addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;set.n=+b.dataset.n;build(main());ui();sfx.click();
+  if(set.n>1)toast(`${set.n} pendulums, each ${10**set.dx}° apart`,'--lil')});
+for(const k of ['g','sp','fr','mr','lr'])$(k).addEventListener('input',e=>{set[k]=+e.target.value;if(k!=='sp'&&k!=='fr'){E0=energy(P[0])}if(k==='fr'&&!set.fr)E0=energy(P[0]);ui()});
+$('dx').addEventListener('input',e=>{set.dx=+e.target.value;build(main());ui()});
+$('tr').addEventListener('change',e=>{set.tr=e.target.checked;if(!set.tr)P.forEach(p=>p.trail=[])});
+const togglePause=()=>{paused=!paused;last=performance.now();ui()};
+$('pause').addEventListener('click',togglePause);
+$('tool-reset').addEventListener('click',()=>{load(set.scene);toast('Back to the start','--lil')});
+$('tool-snd').addEventListener('click',()=>{set.snd=!set.snd;ui();sfx.click()});
+$('tool-set').addEventListener('click',()=>toggleSettings());
+$('clr').addEventListener('click',()=>P.forEach(p=>p.trail=[]));
+$('defaults').addEventListener('click',()=>{const{n,snd,scene}=set;set={...DEF,n,snd,scene};load(scene)});
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,button,a'))return;
+  if(e.key===' '){e.preventDefault();togglePause()}
+  else if(e.key==='r'||e.key==='R')load(set.scene);
+  else if(e.key==='t'||e.key==='T')$('tr').click();
+  else if(e.key==='Escape')toggleSettings(false);
+});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({set,t,loops,splitAt,E0,P:P.map(({a1,a2,w1,w2})=>({a1,a2,w1,w2}))}));
+function start(d){
+  resize();
+  if(d?.set)Object.assign(set,d.set);
+  if(d?.P?.length===set.n){P=d.P.map((p,i)=>({...p,trail:[],c:colour(i,set.n)}));t=d.t||0;loops=d.loops||0;splitAt=d.splitAt??null;E0=d.E0||energy(P[0]);lastK=lap(P[0].a2);ui()}
+  else load(set.scene);
+  requestAnimationFrame(frame);
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
