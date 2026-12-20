@@ -45,9 +45,10 @@ Simplifications: point masses on massless rigid rods, and friction is a simple d
 
 - A grid of cells where each material follows simple local rules every step: sand falls and slides diagonally, liquids also spread sideways, gases rise, heavier materials sink through lighter ones (sand, then lava, water, oil)
 - Fire spreads into wood, oil and plants and turns to smoke; water puts it out as steam; lava turns water to steam and cools into stone; plants grow into water
-- Checked: grains are conserved, sand piles settle at about 36°, water levels out, oil floats on water, and it runs about 800 steps a second on a 300 x 225 grid
+- Stone, wood and plants join into rigid pieces with the cells they touch. A piece that isn't resting on the floor, sand or something solid falls as one; wood (0.6 as dense as water) floats with roughly half to three quarters of it under water, and stone sinks. Burning wood still holds weight until it turns to smoke. A "Pin stone and wood in place" switch brings back fixed blocks for building
+- Checked: grains are conserved, sand piles settle at about 36°, water levels out, oil floats on water, stone blocks fall in one piece and sink in water, wood floats part-submerged, cutting a trunk drops the tree onto its stump, and it runs about 700 steps a second on a 300 x 225 grid
 
-This one is a toy, not a physics simulation: the rules are chosen to look right, not derived from real fluid or granular physics.
+This one is a toy, not a physics simulation: the rules are chosen to look right, not derived from real fluid or granular physics. Pieces fall straight down at one cell per step and never tip over or rotate.
 
 ## Deploying
 

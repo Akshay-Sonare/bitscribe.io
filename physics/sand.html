@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Falling sand</title>
-<meta name="claude:search" content="A falling sand painting toy where you paint with sand, water, stone, wood, fire, oil, plants and lava, and each material follows its own rules: sand piles up, water flows, fire spreads through wood, plants drink water and lava turns water to steam and stone. It has chunky colourful game-style buttons, scenes like an hourglass, a forest and a volcano, a rain mode and live counters. Similar to a powder game or sandbox cellular automaton.">
+<meta name="claude:search" content="A falling sand painting toy where you paint with sand, water, stone, wood, fire, oil, plants and lava, and each material follows its own rules: sand piles up, water flows, fire spreads through wood, plants drink water lava turns water to steam and stone, and unsupported stone and wood fall as whole pieces while wood floats. It has chunky colourful game-style buttons, scenes like an hourglass, a forest and a volcano, a rain mode and live counters. Similar to a powder game or sandbox cellular automaton.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
 <style>
@@ -64,6 +64,12 @@ input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;
 input[type=range]::-moz-range-track{height:12px;border-radius:99px;background:#3a3266}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 3px 0 #0006}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:4px solid #fff}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 15px Fredoka;cursor:pointer;min-height:40px}
+.sw small{display:block;font:500 13px Nunito;color:#b9b2dc}
+.sw input{-webkit-appearance:none;appearance:none;width:54px;height:30px;border-radius:99px;background:#3a3266;position:relative;cursor:pointer;transition:background .15s;flex:none;margin:0}
+.sw input::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--c)}
+.sw input:checked::after{left:28px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row2 button{--c:#2a2450;--d:#16122e;color:#fff}
 .keys{font-size:13px;color:#b9b2dc;margin:0}
@@ -114,17 +120,18 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 </div>
 
 <div class="ui" id="toasts" aria-live="polite"></div>
-<div class="ui" id="coach"><p>Pick a material and paint<small>with your mouse or finger. Try fire on the trees!</small></p></div>
+<div class="ui" id="coach"><p>Pick a material and paint<small>with your mouse or finger. Burn a tree trunk and watch it fall!</small></p></div>
 
 <section class="ui" id="panel" hidden aria-label="Settings">
   <h2>Tweak the sandbox</h2>
   <label class="sl" style="--c:var(--sky)">Speed<output id="sp-o"></output><input type="range" id="sp" min="1" max="4" step="1" value="2"></label>
   <label class="sl" style="--c:var(--yel)">Brush size<output id="br-o"></output><input type="range" id="br" min="1" max="16" step="1" value="5"></label>
+  <label class="sw" style="--c:var(--lil)"><span>Pin stone and wood in place<small>Off: pieces fall and wood floats</small></span><input type="checkbox" id="pin"></label>
   <div class="row2">
     <button id="flood">Flood it</button>
     <button id="quake">Earthquake</button>
   </div>
-  <p class="keys">Keys: 1 to 9 pick materials, 0 the eraser, Space pauses, C clears, [ and ] change brush size.</p>
+  <p class="keys">Keys: 1 to 9 pick materials, 0 the eraser, Space pauses, C clears, [ and ] change brush size, P pins stone and wood.</p>
 </section>
 
 <nav class="ui" id="dock" aria-label="Sandbox controls">
@@ -154,9 +161,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 const E=0,SAND=1,WATER=2,STONE=3,WOOD=4,FIRE=5,SMOKE=6,OIL=7,STEAM=8,PLANT=9,LAVA=10,ERASE=99;
 const DEN=[0,4,2,9,9,0,0,1,0,9,3];          // heavier things sink through lighter ones; 9 never moves
 const BURN=[0,0,0,0,.02,0,0,.3,0,.06,0];    // chance per tick that fire spreads into it
+const RHO=[0,0,0,2.6,.6,0,0,0,0,.8,0];      // stone, wood and plant: real-ish densities (water = 1)
+const LRHO=[0,0,1,0,0,0,0,.9,0,0,3.1];      // liquids a chunk can float on or sink through
+const SOLID=t=>t===STONE||t===WOOD||t===PLANT;
 function makeSim(cols,rows){
   const N=cols*rows,T=new Uint8Array(N),S=new Uint8Array(N),L=new Uint8Array(N),C=new Uint8Array(N);
-  const sim={cols,rows,T,S,L,clk:1,ev:{ignite:0,grow:0,stone:0}};
+  const sim={cols,rows,T,S,L,clk:1,pinned:false,ev:{ignite:0,grow:0,stone:0,fell:0,wood:false}};
   const R=Math.random;
   const mv=(i,j)=>{let a=T[i];T[i]=T[j];T[j]=a;a=S[i];S[i]=S[j];S[j]=a;a=L[i];L[i]=L[j];L[j]=a;C[i]=C[j]=sim.clk};
   const put=(i,t,l=0)=>{T[i]=t;S[i]=R()*256;L[i]=l;C[i]=sim.clk};
@@ -197,13 +207,54 @@ function makeSim(cols,rows){
         const loss=fuel?(R()<.3?1:0):3;
         if(L[i]<=loss){if(R()<.45)put(i,SMOKE,40+R()*50);else put(i,E);break}
         L[i]-=loss;
-        if(R()<.2&&y>0&&T[i-cols]===E)mv(i,i-cols);break}
+        if(!fuel&&R()<.2&&y>0&&T[i-cols]===E)mv(i,i-cols);break}
       case SMOKE:if(L[i]<=1){put(i,E);break}L[i]=Math.max(1,L[i]-(y<2?3:1));if(R()<.7)rise(x,y,i);break;
       case STEAM:if(L[i]<=1){put(i,R()<.45?WATER:E);break}L[i]--;rise(x,y,i);break;
       case PLANT:if(R()<.003){const j=[i-cols,i+cols,i-1,i+1][R()*4|0];if(j>=0&&j<N&&Math.abs((j%cols)-x)<=1&&T[j]===WATER){put(j,PLANT);sim.ev.grow++}}break;
     }
   }
+  /* rigid chunks: touching stone, wood and plant cells form one piece.
+     A piece that is not resting on the floor, sand or a denser liquid falls one cell;
+     a piece lighter than the liquid around it floats up. */
+  const sub=new Uint8Array(rows),lab=new Int32Array(N),stack=new Int32Array(N),cells=new Int32Array(N),segB=new Int32Array(N),segL=new Int32Array(N);
+  const copy=(a,b)=>{T[b]=T[a];S[b]=S[a];L[b]=L[a]};
+  function shift(n,id,dir){ // dir = +cols falls, -cols rises
+    let m=0;
+    for(let k=0;k<n;k++){const i=cells[k];if(lab[i+dir]===id)continue; // i is the leading end of a vertical run
+      let len=1,j=i-dir;while(j>=0&&j<N&&lab[j]===id){len++;j-=dir}segB[m]=i;segL[m]=len;m++}
+    for(let q=0;q<m;q++){const b=segB[q],len=segL[q],d=b+dir,dt=T[d],ds=S[d],dl=L[d];
+      for(let k=0;k<len;k++)copy(b-k*dir,b-k*dir+dir);
+      const tail=b-(len-1)*dir,gas=dt===SMOKE||dt===STEAM;T[tail]=gas?E:dt;S[tail]=ds;L[tail]=gas?0:dl}
+    for(let k=0;k<n;k++)lab[cells[k]+dir]=id;
+  }
+  function chunks(){
+    lab.fill(0);let id=0;
+    for(let s=0;s<N;s++){
+      if(lab[s]||!SOLID(T[s]))continue;
+      id++;let sp=0,n=0,mass=0,floor=false;stack[sp++]=s;lab[s]=id;
+      while(sp){const i=stack[--sp];cells[n++]=i;mass+=RHO[T[i]];const x=i%cols;
+        if(i>=N-cols)floor=true;
+        if(i>=cols&&!lab[i-cols]&&SOLID(T[i-cols])){lab[i-cols]=id;stack[sp++]=i-cols}
+        if(i<N-cols&&!lab[i+cols]&&SOLID(T[i+cols])){lab[i+cols]=id;stack[sp++]=i+cols}
+        if(x>0&&!lab[i-1]&&SOLID(T[i-1])){lab[i-1]=id;stack[sp++]=i-1}
+        if(x<cols-1&&!lab[i+1]&&SOLID(T[i+1])){lab[i+1]=id;stack[sp++]=i+1}}
+      if(floor)continue;
+      // buoyancy: find how much of the piece sits in a liquid denser than it is
+      const d=mass/n;let blocked=false,roof=false,top=rows,bot=0,rho=0;
+      for(let k=0;k<n;k++){const i=cells[k],y=i/cols|0;if(y<top)top=y;if(y>bot)bot=y}
+      sub.fill(0,top,bot+1);
+      for(let k=0;k<n;k++){const i=cells[k],x=i%cols,y=i/cols|0;
+        const b=i+cols;if(lab[b]!==id){const t=T[b];if(SOLID(t)||t===SAND||t===FIRE)blocked=true;else if(LRHO[t]>d){rho=Math.max(rho,LRHO[t]);sub[y]=1}}
+        const a=i-cols;if(a<0)roof=true;else if(lab[a]!==id){const t=T[a];if(SOLID(t)||t===SAND)roof=true}
+        for(const j of[x>0?i-1:-1,x<cols-1?i+1:-1])if(j>=0&&lab[j]!==id&&LRHO[T[j]]>d){rho=Math.max(rho,LRHO[T[j]]);sub[y]=1}}
+      const h=bot-top+1;let f=0;for(let y=top;y<=bot;y++)f+=sub[y];f/=h;
+      const sink=rho?d/rho:2; // the fraction that should sit under the surface
+      if(!blocked&&f<sink){shift(n,id,cols);if(n>=12&&!rho&&n>sim.ev.fell){sim.ev.fell=n;sim.ev.wood=d<1}}
+      else if(!roof&&rho&&f>sink+1/h&&R()<.5)shift(n,id,-cols);
+    }
+  }
   sim.step=()=>{
+    if(!sim.pinned)chunks();
     sim.clk=sim.clk%255+1;const k=sim.clk;
     for(let y=rows-1;y>=0;y--){const ltr=(y+k)&1,row=y*cols;
       for(let q=0;q<cols;q++){const x=ltr?q:cols-1-q,i=row+x,t=T[i];
@@ -239,7 +290,7 @@ const STEAMC=Array.from({length:16},(_,s)=>{const t=s/15*.8;return pack(lerp(BG[
 const BGC=pack(...BG);
 
 let emit=null;
-let set={mat:SAND,br:5,sp:2,snd:true,rain:false,scene:'forest'};
+let set={mat:SAND,br:5,sp:2,snd:true,rain:false,pin:false,scene:'forest'};
 let sim=null,img=null,u32=null,cell=4,paused=false,frameN=0,drawing=null,ev={ignite:0,grow:0,stone:0},firstFire=false,firstStone=false,shown={};
 
 /* ---------- sound ---------- */
@@ -252,9 +303,9 @@ function tone(f1,f2,dur,type='sine',vol=.08){
     g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);
     o.connect(g).connect(ac.destination);o.start(n);o.stop(n+dur)}catch(e){}
 }
-const sfx={click:()=>tone(660,880,.06,'square',.04),fire:()=>tone(200,60,.4,'sawtooth',.05),hiss:()=>tone(1800,600,.5,'sawtooth',.03),grow:()=>tone(500,900,.2,'triangle',.06),wipe:()=>tone(900,150,.3,'triangle',.06)};
+const sfx={click:()=>tone(660,880,.06,'square',.04),fire:()=>tone(200,60,.4,'sawtooth',.05),hiss:()=>tone(1800,600,.5,'sawtooth',.03),grow:()=>tone(500,900,.2,'triangle',.06),wipe:()=>tone(900,150,.3,'triangle',.06),thud:()=>tone(140,45,.35,'sine',.12)};
 
-let lastToast=0;
+let lastToast=0,lastFall=0;
 function toast(msg,c='--yel'){
   const now=performance.now();if(now-lastToast<900)return;lastToast=now;
   const el=document.createElement('div');el.className='toast';el.textContent=msg;
@@ -274,7 +325,7 @@ function layout(keep=true){
   const cols=Math.max(40,Math.floor(W/cell)),rows=Math.max(40,Math.floor(H/cell));
   const old=sim;
   if(old&&old.cols===cols&&old.rows===rows)return;
-  sim=makeSim(cols,rows);
+  sim=makeSim(cols,rows);sim.pinned=set.pin;
   if(old&&keep){const dy=rows-old.rows;
     for(let y=0;y<old.rows;y++){const ny=y+dy;if(ny<0||ny>=rows)continue;
       for(let x=0;x<Math.min(cols,old.cols);x++){const a=y*old.cols+x,b=ny*cols+x;sim.T[b]=old.T[a];sim.S[b]=old.S[a];sim.L[b]=old.L[a]}}}
@@ -287,14 +338,14 @@ const ro=new ResizeObserver(()=>layout());ro.observe(document.body);
 function fill(x0,y0,x1,y1,t,p=1,l=0){const{cols,rows}=sim;for(let y=Math.max(0,y0|0);y<Math.min(rows,y1|0);y++)for(let x=Math.max(0,x0|0);x<Math.min(cols,x1|0);x++)if(Math.random()<p)sim.put(y*cols+x,t,l)}
 function disc(cx,cy,r,t,p=1){const{cols,rows}=sim;for(let y=Math.max(0,cy-r|0);y<=Math.min(rows-1,cy+r);y++)for(let x=Math.max(0,cx-r|0);x<=Math.min(cols-1,cx+r);x++)if((x-cx)**2+(y-cy)**2<=r*r&&Math.random()<p)sim.put(y*cols+x,t)}
 const SCENES={
-  hourglass(){const{cols:c,rows:r}=sim,cx=c/2,top=r*.1,bot=r*.95,mid=(top+bot)/2,half=Math.min(c*.3,(bot-top)*.45),neck=2;
+  hourglass(){const{cols:c,rows:r}=sim,cx=c/2,top=r*.1,bot=r-2,mid=(top+bot)/2,half=Math.min(c*.3,(bot-top)*.45),neck=2;
     for(let y=top|0;y<bot;y++){const k=Math.abs(y-mid)/(mid-top),hw=neck+(half-neck)*k;fill(cx-hw-2,y,cx-hw,y+1,STONE);fill(cx+hw,y,cx+hw+2,y+1,STONE);
       if(y>top+3&&y<mid-r*.08)fill(cx-hw,y,cx+hw,y+1,SAND,.92)}
     fill(cx-half-2,top-2,cx+half+2,top,STONE);fill(cx-half-2,bot,cx+half+2,bot+2,STONE)},
   forest(){const{cols:c,rows:r}=sim,g=r*.82;
     const px=c*.62,pw=c*.16;
     fill(0,g,c,r,SAND,.95);fill(0,g-1,px-3,g+1,PLANT,.7);fill(px+pw+3,g-1,c,g+1,PLANT,.7);fill(px,g,px+pw,g+r*.1,WATER);
-    for(const tx of[.12,.27,.42,.85]){const x=c*tx,h=Math.min(r*(.22+Math.random()*.1),c*(.3+Math.random()*.08));fill(x-1,g-h,x+2,g,WOOD);disc(x,g-h,Math.max(5,c*.035),PLANT,.85)}
+    for(const tx of[.12,.27,.42,.85]){const x=c*tx,h=Math.min(r*(.22+Math.random()*.1),c*(.3+Math.random()*.08));fill(x-1,g-h,x+2,g,WOOD);disc(x,g-h,Math.max(5,c*.035),PLANT)}
   },
   volcano(){const{cols:c,rows:r}=sim,base=r,peak=r*.38,cx=c*.6,w=c*.32;
     for(let y=peak|0;y<base;y++){const hw=(y-peak)/(base-peak)*w;fill(cx-hw,y,cx+hw,y+1,STONE)}
@@ -304,7 +355,7 @@ const SCENES={
     fill(c*.2+3,r*.55,c*.8-3,r,WATER,.9);fill(c*.3,r*.05,c*.45,r*.25,OIL,.7);fill(c*.55,r*.05,c*.7,r*.2,SAND,.6)}
 };
 function load(name){layout(false);sim.T.fill(0);emit=null;set.scene=name;SCENES[name]();ui();
-  if(name==='forest')toast('Grab the fire and light a tree','--cor');
+  if(name==='forest')toast('Burn a trunk and the tree will topple','--cor');
   if(name==='volcano')toast('Eruption! Stand back!','--cor')}
 
 /* ---------- painting ---------- */
@@ -347,8 +398,9 @@ function events(){
   if(d.ignite>0&&!firstFire){firstFire=true;sfx.fire();toast("It's burning!",'--cor')}
   if(d.stone>0&&!firstStone){firstStone=true;sfx.hiss();toast('Hiss! Lava turned to stone','--lil')}
   if(d.grow>0)ev.grow+=d.grow;
+  if(d.fell&&performance.now()-lastFall>4000){lastFall=performance.now();sfx.thud();toast(d.fell>400?'Crash! A big chunk fell':d.wood?'Timber!':'Thud!','--yel')}
   for(const[k,msg]of[[100,'Your garden is growing'],[1000,'A jungle! 1,000 plants grown']])if(ev.grow>=k&&!shown['g'+k]){shown['g'+k]=1;sfx.grow();toast(msg,'--mint')}
-  d.ignite=d.grow=d.stone=0;
+  d.ignite=d.grow=d.stone=d.fell=0;
 }
 function frame(){
   frameN++;
@@ -370,7 +422,7 @@ const ERASER='<svg viewBox="0 0 30 24" style="width:30px;height:24px"><path d="M
 $('mats').innerHTML=MATS.map(([id,n,c,sh],k)=>`<button class="mat" role="radio" data-m="${id}" style="--ring:${c.startsWith('linear')?'#ff9a3c':c}" aria-label="${n}, key ${k<8?k+1:0}">${id===ERASE?ERASER:`<i style="--b:${c};--sh:${sh}"></i>`}${n}</button>`).join('');
 const matName=m=>MATS.find(x=>x[0]===m)[1];
 function ui(){
-  $('sp').value=set.sp;$('sp-o').textContent=set.sp+'×';$('br').value=set.br;$('br-o').textContent=set.br;
+  $('sp').value=set.sp;$('sp-o').textContent=set.sp+'×';$('pin').checked=set.pin;$('br').value=set.br;$('br-o').textContent=set.br;
   $('pause').innerHTML=paused?IC.play:IC.pause;$('pause').setAttribute('aria-label',paused?'Play':'Pause');
   $('tool-snd').innerHTML=set.snd?IC.on:IC.off;$('tool-snd').setAttribute('aria-pressed',set.snd);
   for(const b of document.querySelectorAll('.mat'))b.setAttribute('aria-checked',+b.dataset.m===set.mat);
@@ -385,6 +437,7 @@ $('brush').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){load(b.dataset.p);sfx.click()}});
 $('rain').addEventListener('click',()=>{set.rain=!set.rain;ui();sfx.click();if(set.rain)toast(`It's raining ${[SAND,WATER,OIL,LAVA,FIRE].includes(set.mat)?matName(set.mat).toLowerCase():'water'}!`,'--sky')});
 $('sp').addEventListener('input',e=>{set.sp=+e.target.value;ui()});
+$('pin').addEventListener('change',e=>{set.pin=sim.pinned=e.target.checked;sfx.click();toast(set.pin?'Stone and wood are pinned in place':'Gravity is back on for stone and wood','--lil')});
 $('br').addEventListener('input',e=>{set.br=+e.target.value;ui()});
 const togglePause=()=>{paused=!paused;ui()};
 const clearAll=()=>{sim.T.fill(0);emit=null;sfx.wipe();toast('Squeaky clean','--lil')};
@@ -403,6 +456,7 @@ addEventListener('keydown',e=>{
   else if(k==='c'||k==='C')clearAll();
   else if(k==='['){set.br=Math.max(1,set.br-1);ui()}
   else if(k===']'){set.br=Math.min(16,set.br+1);ui()}
+  else if(k==='p'||k==='P')$('pin').click();
   else if(k==='Escape')toggleSettings(false);
 });
 
