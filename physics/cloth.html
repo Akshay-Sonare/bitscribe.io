@@ -150,13 +150,23 @@ function makeCloth(cols,rows){
   const N=cols*rows;
   const c={cols,rows,N,x:new Float32Array(N),y:new Float32Array(N),ox:new Float32Array(N),oy:new Float32Array(N),pin:new Uint8Array(N),
     A:[],B:[],R:[],alive:null,h:new Int32Array(N).fill(-1),v:new Int32Array(N).fill(-1),balls:[],torn:0,grab:-1,gx:0,gy:0,
+    held:new Uint8Array(N),hl:[],hx:[],hy:[],tx:0,ty:0,
     floor:1e9,left:-1e9,right:1e9};
   c.link=(a,b,dir)=>{const k=c.A.length;c.A.push(a);c.B.push(b);c.R.push(Math.hypot(c.x[b]-c.x[a],c.y[b]-c.y[a]));(dir?c.v:c.h)[a]=k};
   c.build=()=>{for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const p=j*cols+i;if(i<cols-1)c.link(p,p+1,0);if(j<rows-1)c.link(p,p+cols,1)}
     c.A=Int32Array.from(c.A);c.B=Int32Array.from(c.B);c.R=Float32Array.from(c.R);c.alive=new Uint8Array(c.A.length).fill(1)};
+  // Grabbing holds a small patch of cloth, not one point, and the patch chases the pointer at a capped speed,
+  // so a normal drag spreads its pull over many threads instead of snapping the few around one point.
+  c.hold=(p,px,py)=>{c.drop();c.grab=p;c.tx=c.x[p];c.ty=c.y[p];c.gx=px-(px-c.x[p]);c.gy=py-(py-c.y[p]);c.offx=c.x[p]-px;c.offy=c.y[p]-py;
+    const r=(c.sp||14)*1.6;for(let q=0;q<N;q++){const dx=c.x[q]-c.x[p],dy=c.y[q]-c.y[p];if(dx*dx+dy*dy<=r*r&&!c.pin[q]){c.held[q]=1;c.hl.push(q);c.hx.push(dx);c.hy.push(dy)}}};
+  c.move=(px,py)=>{if(c.grab>=0){c.gx=px+c.offx;c.gy=py+c.offy}};
+  c.drop=()=>{for(const q of c.hl)c.held[q]=0;c.hl=[];c.hx=[];c.hy=[];c.grab=-1};
   c.step=(dt,o)=>{
     const{x,y,ox,oy,pin,A,B,R,alive}=c,g=o.g*1400,dt2=dt*dt,damp=.99;c.t=(c.t||0)+dt;const t=c.t;
-    for(let p=0;p<N;p++){if(pin[p]||p===c.grab)continue;
+    const held=c.held,hl=c.hl;
+    if(c.grab>=0){const dx=c.gx-c.tx,dy=c.gy-c.ty,d=Math.hypot(dx,dy),cap=(c.sp||14)*.45;const f=d>cap?cap/d:1;c.tx+=dx*f;c.ty+=dy*f;
+      for(let k=0;k<hl.length;k++){const q=hl[k];ox[q]=x[q];oy[q]=y[q]}}
+    for(let p=0;p<N;p++){if(pin[p]||held[p])continue;
       const vx=(x[p]-ox[p])*damp,vy=(y[p]-oy[p])*damp;ox[p]=x[p];oy[p]=y[p];
       let ax=0,ay=g;
       if(o.wind){const gust=.65+.35*Math.sin(t*.7)*Math.sin(t*1.9+.5);ax=o.wind*3200*gust*(.75+.25*Math.sin(t*3.1+y[p]*.02+(p%cols)*.25));ay+=o.wind*120*Math.sin(t*2.3+p*.37)}
@@ -164,14 +174,14 @@ function makeCloth(cols,rows){
     for(const b of c.balls){const vx=(b.x-b.ox)*.995,vy=(b.y-b.oy)*.995;b.ox=b.x;b.oy=b.y;b.x+=vx;b.y+=vy+g*dt2}
     const lim=o.tear;let snapped=0;
     for(let it=0;it<o.iters;it++){
-      if(c.grab>=0){x[c.grab]=c.gx;y[c.grab]=c.gy}
+      const grip=o.grip??.25;for(let k=0;k<hl.length;k++){const q=hl[k];x[q]+=(c.tx+c.hx[k]-x[q])*grip;y[q]+=(c.ty+c.hy[k]-y[q])*grip}
       for(let k=0;k<A.length;k++){if(!alive[k])continue;const a=A[k],b=B[k];
         const dx=x[b]-x[a],dy=y[b]-y[a],d=Math.hypot(dx,dy)||1e-6;
-        const wa=pin[a]||a===c.grab?0:1,wb=pin[b]||b===c.grab?0:1;if(!(wa+wb))continue;
+        const wa=pin[a]?0:1,wb=pin[b]?0:1;if(!(wa+wb))continue;
         const s=(d-R[k])/d/(wa+wb);x[a]+=dx*s*wa;y[a]+=dy*s*wa;x[b]-=dx*s*wb;y[b]-=dy*s*wb}
       for(const bl of c.balls){const r=bl.r,r2=r*r;
         for(let p=0;p<N;p++){const dx=x[p]-bl.x,dy=y[p]-bl.y,d2=dx*dx+dy*dy;if(d2>=r2)continue;
-          const d=Math.sqrt(d2)||1e-6,push=r-d,nx=dx/d,ny=dy/d,share=pin[p]||p===c.grab?0:.98;
+          const d=Math.sqrt(d2)||1e-6,push=r-d,nx=dx/d,ny=dy/d,share=pin[p]||held[p]?0:.98;
           x[p]+=nx*push*share;y[p]+=ny*push*share;bl.x-=nx*push*(1-share);bl.y-=ny*push*(1-share)}}
       for(let p=0;p<N;p++){if(y[p]>c.floor){y[p]=c.floor;ox[p]=x[p]-(x[p]-ox[p])*.5}}
     }
@@ -298,7 +308,7 @@ function draw(){
     const g=ctx.createRadialGradient(b.x-b.r*.4,b.y-b.r*.4,b.r*.1,b.x,b.y,b.r);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.45)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.strokeStyle='#1d1433';ctx.lineWidth=3;ctx.stroke()}
   // grab ring + snip trail
-  if(c.grab>=0){ctx.strokeStyle='#fff';ctx.setLineDash([4,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(x[c.grab],y[c.grab],12,0,7);ctx.stroke();ctx.setLineDash([])}
+  if(c.grab>=0){ctx.strokeStyle='#fff';ctx.setLineDash([4,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(x[c.grab],y[c.grab],Math.max(14,sp*1.6),0,7);ctx.stroke();ctx.setLineDash([])}
   const now=performance.now();trail=trail.filter(t=>now-t[2]<250);
   if(trail.length>1){ctx.lineCap='round';for(let k=1;k<trail.length;k++){ctx.globalAlpha=1-(now-trail[k][2])/250;ctx.strokeStyle='#ff7aa8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(trail[k-1][0],trail[k-1][1]);ctx.lineTo(trail[k][0],trail[k][1]);ctx.stroke()}ctx.globalAlpha=1}
 }
@@ -311,7 +321,7 @@ stage.addEventListener('pointerdown',e=>{
   if(!$('panel').hidden)toggleSettings(false);
   stage.setPointerCapture(e.pointerId);dismissCoach();const px=e.clientX,py=e.clientY;
   const tool=e.button===2?'cut':set.tool;drag={tool,lx:px,ly:py};
-  if(tool==='grab'){const p=nearest(px,py,46);if(p>=0){cloth.grab=p;cloth.gx=px;cloth.gy=py;stage.classList.add('held')}}
+  if(tool==='grab'){const p=nearest(px,py,46);if(p>=0){cloth.hold(p,px,py);stage.classList.add('held')}}
   else if(tool==='pin'){const p=nearest(px,py,30);if(p>=0){cloth.pin[p]^=1;sfx.pin();if(!cloth.pin[p]){cloth.ox[p]=cloth.x[p];cloth.oy[p]=cloth.y[p]}}else toast('Tap closer to the cloth to pin it','--lil')}
   else if(tool==='ball'){if(cloth.balls.length>=10)cloth.balls.shift();const r=Math.max(14,Math.min(30,cloth.sp*1.7));
     cloth.balls.push({x:px,y:Math.min(py,floorY-r-2),ox:px,oy:Math.min(py,floorY-r-2)-2,r,c:BALLC[cloth.balls.length%BALLC.length]});sfx.drop();
@@ -319,10 +329,10 @@ stage.addEventListener('pointerdown',e=>{
   else if(tool==='cut')trail.push([px,py,performance.now()]);
 });
 stage.addEventListener('pointermove',e=>{if(!drag)return;const px=e.clientX,py=e.clientY;
-  if(drag.tool==='grab'&&cloth.grab>=0){cloth.gx=px;cloth.gy=py}
+  if(drag.tool==='grab')cloth.move(px,py);
   if(drag.tool==='cut'){const n=cloth.cut(drag.lx,drag.ly,px,py,Math.max(6,cloth.sp*.45));trail.push([px,py,performance.now()]);if(n){sfx.snip();if(!ripped){ripped=true;toast('Snip snip!','--pink')}}}
   drag.lx=px;drag.ly=py});
-const release=()=>{if(!drag)return;if(cloth.grab>=0){const p=cloth.grab;cloth.ox[p]=cloth.x[p];cloth.oy[p]=cloth.y[p]}cloth.grab=-1;drag=null;stage.classList.remove('held')};
+const release=()=>{if(!drag)return;cloth.drop();drag=null;stage.classList.remove('held')};
 stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
 
 /* ---------- loop ---------- */
