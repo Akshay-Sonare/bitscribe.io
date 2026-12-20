@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink in water</title>
+<meta name="claude:search" content="An interactive fluid simulation where you swirl coloured ink through a tank of water, drop heavy ink that sinks in mushroom clouds, build walls for the water to flow around, and watch a river make a vortex street behind a rock or a whirlpool wind ink into spirals. It runs a real incompressible fluid solver with chunky colourful game-style buttons. Similar to a fluid, smoke or ink stirring toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--deep:#1d1433;--glass:rgba(24,19,48,.86);--edge:#3a3266;--yel:#ffd166;--yel-d:#c99a2e;--cor:#ff6b4a;--cor-d:#b8432b;--sky:#7cc6ff;--sky-d:#3f86c0;--pink:#ff7aa8;--pink-d:#c04673;--mint:#8ee3d1;--mint-d:#45a491;--lil:#c9b6ff;--lil-d:#8a72d1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b0c12;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+a{color:inherit}
+#stage{position:fixed;inset:0;touch-action:none;cursor:crosshair}
+#stage.t-drop,#stage.t-wall{cursor:copy}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;z-index:3}
+button,.chip{font:600 16px/1 Fredoka,system-ui,sans-serif;border:0;cursor:pointer;color:var(--deep);background:var(--c,var(--yel));box-shadow:0 4px 0 var(--d,var(--yel-d));border-radius:16px;min-height:44px;padding:0 16px;transition:transform .08s,box-shadow .08s,filter .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+button:hover,.chip:hover{filter:brightness(1.08)}
+button:active,.chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--d,var(--yel-d))}
+button:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+svg{width:22px;height:22px;flex:none}
+
+.top{top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.back{--c:#2a2450;--d:#16122e;color:#fff}
+.title{font:700 clamp(18px,2.4vw,24px)/1 Fredoka,sans-serif;background:var(--glass);border:2px solid var(--edge);border-radius:999px;padding:10px 18px;display:flex;align-items:center;gap:10px}
+.title b{font:600 14px/1 Fredoka;background:var(--sky);color:var(--deep);border-radius:999px;padding:5px 10px}
+.tools{margin-left:auto;display:flex;gap:8px}
+.ico{width:48px;min-width:48px;padding:0;border-radius:50%;--c:#2a2450;--d:#16122e;color:#fff}
+#pause{--c:var(--yel);--d:var(--yel-d);color:var(--deep)}
+.ico[aria-pressed=true]{--c:var(--lil);--d:var(--lil-d);color:var(--deep)}
+
+.stats{top:76px;left:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.stat{background:var(--glass);border:2px solid var(--edge);border-radius:14px;padding:6px 12px;font-size:14px;display:flex;align-items:baseline;gap:6px}
+.stat b{font:700 20px/1 Fredoka;color:var(--c);font-variant-numeric:tabular-nums}
+
+#dock{left:50%;bottom:16px;transform:translateX(-50%);width:min(980px,calc(100% - 28px));background:var(--glass);border:2px solid var(--edge);border-radius:26px;padding:14px 16px 18px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px 24px;align-items:end}
+#dock h2{font:600 14px/1 Fredoka;color:#cfc8f0;margin:0 0 10px}
+.picks{display:flex;gap:8px}
+.pick{--c:#2a2450;--d:#16122e;color:#fff;flex-direction:column;gap:6px;min-height:80px;width:76px;padding:8px 4px;border-radius:20px;font-size:15px}
+.pick svg{width:30px;height:30px}
+.pick[aria-checked=true]{--c:#3b3270;--d:#1b1640;outline:3px solid var(--ring);outline-offset:0}
+.pick[aria-checked=true] svg{animation:wob .9s ease-in-out infinite}
+@keyframes wob{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.cols{display:grid;grid-template-columns:repeat(4,38px);gap:6px}
+.sw{width:38px;min-width:38px;min-height:38px;height:38px;padding:0;border-radius:50%;background:var(--c);box-shadow:0 3px 0 var(--d);border:3px solid #1d1433}
+.sw[aria-checked=true]{outline:3px solid #fff;outline-offset:2px;transform:scale(1.08)}
+.sw.rb{background:conic-gradient(#ffd166,#ff6b4a,#ff7aa8,#c9b6ff,#7cc6ff,#8ee3d1,#ffd166);--d:#6b5fa8}
+.scenes{display:flex;gap:10px;flex-wrap:wrap}
+.scenes button{flex:none}
+.scenes button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+
+#panel{top:76px;right:14px;width:min(320px,calc(100% - 28px));max-height:calc(100% - 300px);overflow:auto;background:#1d1838;border:2px solid var(--edge);border-radius:22px;padding:18px;display:grid;gap:14px;box-shadow:0 18px 40px #0008;transform-origin:top right;animation:pop .18s ease-out}
+#panel[hidden]{display:none}
+#panel h2{font:700 20px/1 Fredoka;margin:0}
+.sl{display:grid;grid-template-columns:1fr auto;gap:6px;font:600 15px Fredoka}
+.sl output{background:var(--c);color:var(--deep);border-radius:8px;padding:2px 8px;font-size:14px}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:#3a3266}
+input[type=range]::-moz-range-track{height:12px;border-radius:99px;background:#3a3266}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 3px 0 #0006}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:4px solid #fff}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 button{--c:#2a2450;--d:#16122e;color:#fff;padding:0 8px;font-size:15px}
+.keys{font-size:13px;color:#b9b2dc;margin:0}
+
+#toasts{top:128px;left:50%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 28px)}
+.toast{font:700 18px/1.15 Fredoka;background:var(--c);color:var(--deep);padding:12px 18px;border-radius:16px;box-shadow:0 4px 0 var(--d);text-align:center;animation:pop .25s cubic-bezier(.3,1.6,.5,1),out .3s 2.2s forwards}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes out{to{transform:translateY(-10px);opacity:0}}
+#coach{left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;transition:opacity .4s;width:max-content;max-width:calc(100% - 28px);bottom:200px}
+#coach.gone{opacity:0}
+#coach p{font:700 20px/1.1 Fredoka;background:var(--yel);color:var(--deep);border-radius:18px;padding:12px 18px;margin:0;box-shadow:0 4px 0 var(--yel-d);animation:wig 2.4s ease-in-out infinite}
+#coach small{display:block;font:500 14px Nunito;margin-top:4px}
+@keyframes wig{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-4px)}}
+
+@media(max-width:900px){
+  #dock{grid-template-columns:auto minmax(0,1fr)}
+  #dock>div:last-child{grid-column:1/-1}
+}
+@media(max-width:720px){
+  .title span{display:none}
+  .title{padding:10px 14px}
+  .tools{gap:6px}.ico{width:44px;min-width:44px;min-height:44px}
+  .stats{top:70px}.stat{font-size:13px;padding:5px 9px}.stat b{font-size:17px}
+  #dock{grid-template-columns:minmax(0,1fr);bottom:10px;padding:12px;gap:10px}
+  #dock h2{display:none}
+  .pick{min-height:66px;width:auto;flex:1}
+  .cols{grid-template-columns:repeat(7,38px);justify-content:space-between}
+  .scenes{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px}
+  #panel{top:70px;max-height:calc(100% - 330px)}
+  .back span{display:none}
+}
+@media(max-width:420px){#tool-snd{display:none}.cols{grid-template-columns:repeat(7,36px)}.sw{width:36px;min-width:36px;height:36px;min-height:36px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" aria-label="Ink in water simulation"></canvas></div>
+
+<div class="ui top">
+  <a class="chip back" href="../index.html" aria-label="Back to the lab"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lab</span></a>
+  <div class="title"><span>Ink in water</span><b id="badge">Ink</b></div>
+  <div class="tools">
+    <button class="ico" id="pause" aria-label="Pause"></button>
+    <button class="ico" id="tool-reset" aria-label="Reset the scene"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="ico" id="tool-snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ico" id="tool-set" aria-label="Settings" aria-pressed="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+  </div>
+</div>
+
+<div class="ui stats">
+  <div class="stat" style="--c:var(--sky)">Inked <b id="s-ink">0%</b></div>
+  <div class="stat" style="--c:var(--mint)">Speed <b id="s-sp">0</b></div>
+  <div class="stat" style="--c:var(--pink)">Drops <b id="s-dr">0</b></div>
+</div>
+
+<div class="ui" id="toasts" aria-live="polite"></div>
+<div class="ui" id="coach"><p>Drag to swirl ink through the water<small>pick Drop for heavy ink that sinks</small></p></div>
+
+<section class="ui" id="panel" hidden aria-label="Settings">
+  <h2>Tweak the water</h2>
+  <label class="sl" style="--c:var(--pink)">Ink weight<output id="we-o"></output><input type="range" id="we" min="-1" max="1" step="0.1" value="0.3"></label>
+  <label class="sl" style="--c:var(--yel)">Thickness<output id="vi-o"></output><input type="range" id="vi" min="0" max="4" step="1" value="0"></label>
+  <label class="sl" style="--c:var(--sky)">Swirliness<output id="cu-o"></output><input type="range" id="cu" min="0" max="5" step="1" value="2"></label>
+  <label class="sl" style="--c:var(--mint)">Ink fades<output id="fa-o"></output><input type="range" id="fa" min="0" max="4" step="1" value="1"></label>
+  <label class="sl" style="--c:var(--lil)">Time speed<output id="sp-o"></output><input type="range" id="sp" min="0.25" max="2" step="0.25" value="1"></label>
+  <div class="row3">
+    <button id="shake">Shake it</button>
+    <button id="clearink">Clear ink</button>
+    <button id="clearwall">Clear walls</button>
+  </div>
+  <p class="keys">Keys: 1 to 4 pick a tool, Space pauses, C clears the ink, S shakes, R resets. Right-drag erases walls.</p>
+</section>
+
+<nav class="ui" id="dock" aria-label="Ink controls">
+  <div>
+    <h2>Your hand</h2>
+    <div class="picks" role="radiogroup" aria-label="Tool" id="picks"></div>
+  </div>
+  <div>
+    <h2>Ink colour</h2>
+    <div class="cols" role="radiogroup" aria-label="Ink colour" id="cols"></div>
+  </div>
+  <div>
+    <h2>Pick a scene</h2>
+    <div class="scenes" id="presets">
+      <button data-p="still" style="--c:var(--sky);--d:var(--sky-d)">Still water</button>
+      <button data-p="drops" style="--c:var(--pink);--d:var(--pink-d)">Ink drops</button>
+      <button data-p="river" style="--c:var(--mint);--d:var(--mint-d)">River rock</button>
+      <button data-p="whirl" style="--c:var(--yel);--d:var(--yel-d)">Whirlpool</button>
+    </div>
+  </div>
+</nav>
+
+<script>
+{
+/* SIM START */
+// Ink in water: an incompressible fluid on a staggered (MAC) grid, units are pixels and seconds.
+// u sits on each cell's left face and v on its top face (y points down). Each step:
+// forces (ink weight, vorticity confinement) -> viscosity -> pressure projection -> semi-Lagrangian advection.
+function makeFluid(nx,ny,h){
+  const n=nx*ny,A=()=>new Float64Array(n);
+  const F={nx,ny,h,n,u:A(),v:A(),nu:A(),nv:A(),s:A().fill(1),fix:new Uint8Array(n),d:A(),r:A(),g:A(),b:A(),
+    nd:A(),nr:A(),ng:A(),nb:A(),w:A(),fx:A(),fy:A(),inflow:0,open:false};
+  // the tank's edges are solid; with an inflow the right-hand column is left open so water can leave
+  F.edges=open=>{F.open=open;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=i+j*nx;
+    if(i===0||j===0||j===ny-1||(i===nx-1&&!open)){F.s[c]=0;F.fix[c]=1}else if(i===nx-1){F.s[c]=1;F.fix[c]=0}}};
+  const sample=(x,y,f,ox,oy)=>{
+    x=Math.max(h,Math.min(x,(nx-1)*h));y=Math.max(h,Math.min(y,(ny-1)*h));
+    const fx=(x-ox)/h,fy=(y-oy)/h;const x0=Math.min(Math.floor(fx),nx-2),y0=Math.min(Math.floor(fy),ny-2),tx=fx-x0,ty=fy-y0,c=x0+y0*nx;
+    return(1-tx)*(1-ty)*f[c]+tx*(1-ty)*f[c+1]+(1-tx)*ty*f[c+nx]+tx*ty*f[c+nx+1]};
+  F.vel=(x,y)=>[sample(x,y,F.u,0,h/2),sample(x,y,F.v,h/2,0)];
+  // Gauss-Seidel with over-relaxation: each pass nudges the four faces of every water cell until what flows in flows out
+  const L=new Int32Array(n),ax0=A(),ax1=A(),ay0=A(),ay1=A(),inv=A();
+  F.project=iters=>{const{u,v,s}=F,om=1.9;let m=0;
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!s[c])continue;const ss=s[c-1]+s[c+1]+s[c-nx]+s[c+nx];if(!ss)continue;
+      L[m++]=c;ax0[c]=s[c-1];ax1[c]=s[c+1];ay0[c]=s[c-nx];ay1[c]=s[c+nx];inv[c]=om/ss}
+    for(let it=0;it<iters;it++)for(let k=0;k<m;k++){const c=L[k],p=(u[c]-u[c+1]+v[c]-v[c+nx])*inv[c];
+      u[c]-=ax0[c]*p;u[c+1]+=ax1[c]*p;v[c]-=ay0[c]*p;v[c+nx]+=ay1[c]*p}};
+  F.maxDiv=()=>{const{u,v,s}=F;let m=0;for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!s[c])continue;
+    m=Math.max(m,Math.abs(u[c+1]-u[c]+v[c+nx]-v[c]))}return m};
+  const extrapolate=()=>{const{u,v}=F;for(let i=0;i<nx;i++){u[i]=u[i+nx];u[i+(ny-1)*nx]=u[i+(ny-2)*nx]}
+    for(let j=0;j<ny;j++){v[j*nx]=v[1+j*nx];v[nx-1+j*nx]=v[nx-2+j*nx]}};
+  // vorticity confinement puts back the small swirls that the grid smears out
+  const confine=k=>{const{u,v,s,w,fx,fy}=F;
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!s[c]){w[c]=0;continue}
+      w[c]=((v[c+1]+v[c+1+nx])-(v[c-1]+v[c-1+nx])-(u[c+nx]+u[c+nx+1])+(u[c-nx]+u[c-nx+1]))/(4*h)}
+    for(let j=2;j<ny-2;j++)for(let i=2;i<nx-2;i++){const c=i+j*nx;if(!s[c]){fx[c]=fy[c]=0;continue}
+      const gx=Math.abs(w[c+1])-Math.abs(w[c-1]),gy=Math.abs(w[c+nx])-Math.abs(w[c-nx]),l=Math.sqrt(gx*gx+gy*gy)+1e-9;
+      fx[c]=k*h*(gy/l)*w[c];fy[c]=-k*h*(gx/l)*w[c]}
+    for(let j=2;j<ny-2;j++)for(let i=2;i<nx-2;i++){const c=i+j*nx;
+      if(s[c]&&s[c-1])u[c]+=(fx[c]+fx[c-1])*.5;if(s[c]&&s[c-nx])v[c]+=(fy[c]+fy[c-nx])*.5}};
+  // viscosity: implicit diffusion of each velocity component, so thick fluids stay stable
+  const diffuse=a=>{const{u,v,s}=F;for(let it=0;it<12;it++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;
+    if(s[c]&&s[c-1])u[c]=(u[c]+a*(u[c-1]+u[c+1]+u[c-nx]+u[c+nx]))/(1+4*a);
+    if(s[c]&&s[c-nx])v[c]=(v[c]+a*(v[c-1]+v[c+1]+v[c-nx]+v[c+nx]))/(1+4*a)}};
+  const advectVel=dt=>{const{u,v,s,nu,nv}=F,h2=h/2;nu.set(u);nv.set(v);
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx;i++){const c=i+j*nx;if(!(s[c]&&s[c-1]))continue;
+      const vv=(v[c-1]+v[c]+v[c-1+nx]+v[c+nx])*.25;nu[c]=sample(i*h-dt*u[c],j*h+h2-dt*vv,u,0,h2)}
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!(s[c]&&s[c-nx]))continue;
+      const uu=(u[c-nx]+u[c-nx+1]+u[c]+u[c+1])*.25;nv[c]=sample(i*h+h2-dt*uu,j*h-dt*v[c],v,h2,0)}
+    F.u=nu;F.nu=u;F.v=nv;F.nv=v};
+  const advectInk=(dt,keep)=>{const{u,v,s,d,r,g,b,nd,nr,ng,nb}=F;
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;
+      if(!s[c]){nd[c]=nr[c]=ng[c]=nb[c]=0;continue}
+      let x=(i+.5)*h-dt*(u[c]+u[c+1])*.5,y=(j+.5)*h-dt*(v[c]+v[c+nx])*.5;
+      x=Math.max(1.5*h,Math.min(x,(nx-1.5)*h));y=Math.max(1.5*h,Math.min(y,(ny-1.5)*h));
+      const fx=x/h-.5,fy=y/h-.5,x0=Math.min(Math.floor(fx),nx-2),y0=Math.min(Math.floor(fy),ny-2),tx=fx-x0,ty=fy-y0,q=x0+y0*nx;
+      const a=(1-tx)*(1-ty)*keep,bb=tx*(1-ty)*keep,cc=(1-tx)*ty*keep,dd=tx*ty*keep;
+      nd[c]=a*d[q]+bb*d[q+1]+cc*d[q+nx]+dd*d[q+nx+1];nr[c]=a*r[q]+bb*r[q+1]+cc*r[q+nx]+dd*r[q+nx+1];
+      ng[c]=a*g[q]+bb*g[q+1]+cc*g[q+nx]+dd*g[q+nx+1];nb[c]=a*b[q]+bb*b[q+1]+cc*b[q+nx]+dd*b[q+nx+1]}
+    // the grid's blending is not exactly conservative, so in a closed tank put back any ink it rounded away
+    if(!F.open){let t0=0,t1=0;for(let c=0;c<n;c++){t0+=d[c];t1+=nd[c]}if(t1>1e-9&&t0>1e-9){const f=t0*keep/t1;if(Math.abs(f-1)>1e-12)for(let c=0;c<n;c++){nd[c]*=f;nr[c]*=f;ng[c]*=f;nb[c]*=f}}}
+    F.d=nd;F.nd=d;F.r=nr;F.nr=r;F.g=ng;F.ng=g;F.b=nb;F.nb=b};
+  F.step=(dt,o)=>{const{s,d,nx:X}=F;let{u,v}=F;
+    // ink is a little denser (or lighter) than water: push each v face by the ink in the two cells it joins
+    if(o.weight){const k=o.weight*dt;for(let j=2;j<ny-1;j++)for(let i=1;i<X-1;i++){const c=i+j*X;if(s[c]&&s[c-X])v[c]+=k*(d[c]+d[c-X])*.5}}
+    if(o.curl)confine(o.curl*dt);
+    if(o.visc)diffuse(o.visc*dt/(h*h));
+    if(F.inflow){u=F.u;for(let j=1;j<ny-1;j++){const c=1+j*X;if(s[c])u[c]=F.inflow}}
+    F.project(o.iters||40);extrapolate();advectVel(dt);advectInk(dt,1-(o.fade||0)*dt)};
+  // stir and add ink with a soft round brush (positions in grid pixels)
+  F.splat=(x,y,vx,vy,rad,col,amt)=>{const{u,v,s,d,r,g,b}=F,R=Math.ceil(rad*2.2/h),ci=Math.floor(x/h),cj=Math.floor(y/h),r2=rad*rad;
+    for(let j=Math.max(1,cj-R);j<=Math.min(ny-2,cj+R);j++)for(let i=Math.max(1,ci-R);i<=Math.min(nx-2,ci+R);i++){const c=i+j*nx;
+      let dx=i*h-x,dy=(j+.5)*h-y;if(vx&&s[c]&&s[c-1])u[c]+=vx*Math.exp(-(dx*dx+dy*dy)/r2);
+      dx=(i+.5)*h-x;dy=j*h-y;if(vy&&s[c]&&s[c-nx])v[c]+=vy*Math.exp(-(dx*dx+dy*dy)/r2);
+      if(amt&&s[c]){dx=(i+.5)*h-x;dy=(j+.5)*h-y;const a=Math.min(amt*Math.exp(-(dx*dx+dy*dy)/r2),3-d[c]);if(a>0){d[c]+=a;r[c]+=a*col[0];g[c]+=a*col[1];b[c]+=a*col[2]}}}};
+  F.solid=(i,j,on)=>{if(i<1||j<1||i>nx-2||j>ny-2)return false;const c=i+j*nx;if(F.fix[c])return false;const was=!F.s[c];if(was===on)return false;
+    F.s[c]=on?0:1;if(on){F.u[c]=F.u[c+1]=F.v[c]=F.v[c+nx]=0;F.d[c]=F.r[c]=F.g[c]=F.b[c]=0}return true};
+  F.total=()=>{let t=0;for(let c=0;c<n;c++)t+=F.d[c];return t};
+  F.energy=()=>{let e=0;for(let c=0;c<n;c++)e+=F.u[c]*F.u[c]+F.v[c]*F.v[c];return e*.5};
+  F.edges(false);
+  return F;
+}
+/* SIM END */
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const TOOLS=[
+  ['ink','Ink','#7cc6ff','<path d="M18 4l7 7-9 9-7-7z" fill="#ffd166" stroke="#1d1433" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 13l7 7c-1 4-5 7-11 7 0-6 1-12 4-14z" fill="#7cc6ff" stroke="#1d1433" stroke-width="1.6" stroke-linejoin="round"/>'],
+  ['stir','Stir','#8ee3d1','<path d="M13 15a2 2 0 0 1 4 0a4 4 0 0 1-8 0a6 6 0 0 1 12 0a8 8 0 0 1-16 0" fill="none" stroke="#8ee3d1" stroke-width="3" stroke-linecap="round"/>'],
+  ['drop','Drop','#ff7aa8','<path d="M15 3c5 7 8 11 8 15a8 8 0 01-16 0c0-4 3-8 8-15z" fill="#ff7aa8" stroke="#1d1433" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="12" cy="18" rx="2" ry="3" fill="#fff" opacity=".7"/>'],
+  ['wall','Wall','#c9b6ff','<rect x="3" y="6" width="24" height="18" rx="3" fill="#c9b6ff" stroke="#1d1433" stroke-width="1.8"/><path d="M3 12h24M3 18h24M11 6v6M19 6v6M7 12v6M15 12v6M23 12v6M11 18v6M19 18v6" stroke="#1d1433" stroke-width="1.6"/>']
+];
+const COLS=[['Sunny','#ffd166','#c99a2e'],['Coral','#ff6b4a','#b8432b'],['Sky','#7cc6ff','#3f86c0'],['Pink','#ff7aa8','#c04673'],['Mint','#8ee3d1','#45a491'],['Lilac','#c9b6ff','#8a72d1'],['Rainbow']];
+const RGB=COLS.slice(0,6).map(c=>[1,3,5].map(k=>parseInt(c[1].slice(k,k+2),16)/255));
+const SCENES={
+  still:{weight:.3,lead:'Drag to swirl ink through the water'},
+  drops:{weight:1,lead:'Heavy ink sinks in mushroom clouds',tool:'drop'},
+  river:{weight:0,lead:'Water flows past a rock. Watch the swirls peel off'},
+  whirl:{weight:0,lead:'A whirlpool winds the ink into spirals'}
+};
+const VISC=[0,20,120,600,2500],VISCN=['Water','Milk','Oil','Syrup','Honey'];
+const CURL=[0,4,8,14,22,32],FADE=[0,.015,.05,.15,.4],FADEN=['Never','Slowly','A bit','Fast','Very fast'];
+const WEIGHT=500;
+let set={tool:'ink',col:6,weight:.3,visc:0,curl:2,fade:1,speed:1,snd:true,scene:'still'};
+let F=null,W=0,H=0,dpr=1,floorY=0,h=6,paused=false,drag=null,bg=null,off=null,octx=null,img=null,wallC=null,wallDirty=true,deco=null,simT=0,water=null,bubbles=[];
+let drops=0,nextDrop=0;
+
+/* ---------- sound ---------- */
+let ac=null,noise=null;
+const audio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return ac}catch(e){return null}};
+function tone(f1,f2,dur,type='sine',vol=.08){if(!set.snd||!audio())return;
+  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+dur);
+  g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+dur)}
+let lastSwish=0;
+function swish(vol){const t=performance.now();if(t-lastSwish<160||!set.snd||!audio())return;lastSwish=t;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime;
+  s.buffer=noise;f.type='lowpass';f.frequency.setValueAtTime(700,n);f.frequency.exponentialRampToValueAtTime(250,n+.25);
+  g.gain.setValueAtTime(Math.min(.06,vol),n);g.gain.exponentialRampToValueAtTime(.001,n+.25);s.connect(f).connect(g).connect(ac.destination);s.start(n);s.stop(n+.25)}
+const sfx={click:()=>tone(660,880,.06,'square',.04),plip:()=>{tone(1200,380,.12,'sine',.08);setTimeout(()=>tone(700,1100,.06,'sine',.03),60)},tok:()=>tone(300,220,.05,'triangle',.05)};
+
+let lastToast=0;
+function toast(msg,c='--yel',force){const now=performance.now();if(!force&&now-lastToast<900)return;lastToast=now;
+  const el=document.createElement('div');el.className='toast';el.textContent=msg;el.style.setProperty('--c',`var(${c})`);el.style.setProperty('--d',`var(${c}-d)`);
+  $('toasts').append(el);setTimeout(()=>el.remove(),2600);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
+let coached=false;try{coached=localStorage.getItem('bs-ink-coach')==='1'}catch(e){}
+if(coached)$('coach').classList.add('gone');
+function dismissCoach(){if(coached)return;coached=true;$('coach').classList.add('gone');try{localStorage.setItem('bs-ink-coach','1')}catch(e){}}
+let said={};const once=(k,msg,c,force)=>{if(said[k])return;said[k]=1;toast(msg,c,force)};
+
+/* ---------- layout + scenes ---------- */
+function resize(){
+  dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const dockH=$('dock').offsetHeight+30;floorY=H-dockH;$('coach').style.bottom=(dockH+10)+'px';
+  h=Math.max(5,Math.min(11,Math.sqrt(W*floorY/14000)));
+  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const b=bg.getContext('2d');b.scale(dpr,dpr);
+  b.fillStyle='#0b0c12';b.fillRect(0,0,W,H);b.fillStyle='#17142d';b.fillRect(0,floorY,W,H-floorY);b.fillStyle='#2a2450';b.fillRect(0,floorY,W,4);
+  wallC=document.createElement('canvas');wallC.width=cv.width;wallC.height=cv.height;wallDirty=true;
+}
+const colour=()=>{if(set.col<6)return RGB[set.col];const t=simT*.35%6,k=Math.floor(t),f=t-k,a=RGB[k],b=RGB[(k+1)%6];return[0,1,2].map(i=>a[i]+(b[i]-a[i])*f)};
+function load(name){
+  set.scene=name;const sc=SCENES[name];
+  const nx=Math.ceil(W/h)+2,ny=Math.ceil(floorY/h)+2;F=makeFluid(nx,ny,h);
+  off=document.createElement('canvas');off.width=nx-2;off.height=ny-2;octx=off.getContext('2d');img=octx.createImageData(nx-2,ny-2);
+  water=[];for(let j=0;j<ny;j++){const t=j/ny;water.push([13+t*-4,26-t*10,58-t*22])}
+  deco={};simT=0;drops=0;nextDrop=.4;said={};
+  if(name==='river'){F.edges(true);F.inflow=Math.max(160,W/5.5);
+    const R=Math.max(4,Math.round((ny-2)*.085)),ci=Math.round(nx*.24),cj=Math.round(ny/2)+1;
+    for(let j=cj-R-1;j<=cj+R+1;j++)for(let i=ci-R-1;i<=ci+R+1;i++){if((i-ci)**2+(j-cj)**2<=R*R+.5){F.s[i+j*nx]=0;F.fix[i+j*nx]=1}}
+    deco.rock={x:(ci+.5)*h-h,y:(cj+.5)*h-h,r:(R+.5)*h};
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx;i++){const c=i+j*nx;if(F.s[c]&&F.s[c-1])F.u[c]=F.inflow}F.project(200)}
+  if(name==='whirl'){const cx=nx*h/2,cy=ny*h/2,m=Math.min(nx-2,ny-2)*h,rc=m*.16,G=2*Math.PI*rc*520*Math.min(1,m/550)/.638;
+    const vt=r=>r<1e-6?0:G/(2*Math.PI*r)*(1-Math.exp(-(r*r)/(rc*rc)));
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;
+      let x=i*h-cx,y=(j+.5)*h-cy,r=Math.hypot(x,y);F.u[c]=-vt(r)*y/(r||1);
+      x=(i+.5)*h-cx;y=j*h-cy;r=Math.hypot(x,y);F.v[c]=vt(r)*x/(r||1);
+      x=(i+.5)*h-cx;y=(j+.5)*h-cy;r=Math.hypot(x,y);
+      if(r<m*.37&&r>m*.03){const k=((Math.atan2(y,x)/(2*Math.PI)+1)*6|0)%6,a=Math.min(1,(m*.37-r)/(h*2))*1.2;F.d[c]=a;F.r[c]=a*RGB[k][0];F.g[c]=a*RGB[k][1];F.b[c]=a*RGB[k][2]}}
+    F.project(200)}
+  set.weight=sc.weight;if(sc.tool)set.tool=sc.tool;
+  bubbles=[];for(let k=0;k<(W<720?22:46);k++)bubbles.push({x:Math.random()*W,y:Math.random()*floorY,r:1+Math.random()*2.2,sp:18+Math.random()*30});
+  wallDirty=true;ui();
+}
+function auto(dt){
+  if(set.scene==='drops'&&simT>=nextDrop){nextDrop=simT+1.5+Math.random()*.6;
+    const x=W*(.15+Math.random()*.7),y=Math.max(135,floorY*.14);dropAt(x,y,RGB[drops%6],true)}
+  if(set.scene==='river'){const{nx,ny,d,r,g,b,s}=F,P=Math.max(7,Math.round((ny-2)/10));
+    for(let j=1;j<ny-1;j++){const k=Math.floor((j-1)/P),c=1+j*nx;if(!s[c])continue;
+      if((j-1)%P<2){const col=RGB[k%6];d[c]=1;r[c]=col[0];g[c]=col[1];b[c]=col[2]}else d[c]=r[c]=g[c]=b[c]=0}
+    if(simT>6)once('street','See the swirls peel off the rock? That\'s a vortex street','--mint')}
+}
+function dropAt(x,y,col,quiet){F.splat(x+h,y+h,0,120,h*2.6,col,3);drops++;if(!quiet||set.snd)sfx.plip();
+  if(set.weight>.05)once('sink','Watch it sink in a mushroom cloud','--pink');else if(set.weight<-.05)once('float','Light ink floats up','--lil')}
+
+/* ---------- drawing ---------- */
+function drawWalls(){const w=wallC.getContext('2d');w.setTransform(1,0,0,1,0,0);w.clearRect(0,0,wallC.width,wallC.height);w.setTransform(dpr,0,0,dpr,0,0);
+  const{nx,ny,s,fix}=F;
+  for(const pass of[0,1]){w.fillStyle=pass?'#6b5fa8':'#1d1433';w.beginPath();
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(s[c]||(fix[c]&&deco.rock))continue;const x=(i-.5)*h,y=(j-.5)*h;w.moveTo(x+h*(pass?.62:.85),y);w.arc(x,y,h*(pass?.62:.85),0,7)}w.fill()}
+  if(deco.rock){const{x,y,r}=deco.rock;w.fillStyle='#8a7fc4';w.strokeStyle='#1d1433';w.lineWidth=3;w.beginPath();w.arc(x,y,r,0,7);w.fill();w.stroke();
+    w.fillStyle='#a99fe0';w.beginPath();w.ellipse(x-r*.3,y-r*.35,r*.35,r*.2,-.5,0,7);w.fill();w.fillStyle='#6b5fa8';w.beginPath();w.arc(x+r*.35,y+r*.3,r*.14,0,7);w.arc(x-r*.1,y+r*.45,r*.09,0,7);w.fill()}
+  wallDirty=false}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);if(bg)ctx.drawImage(bg,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+  const{nx,ny,s,d,r,g,b}=F,data=img.data;let k=0;
+  for(let j=1;j<ny-1;j++){const wc=water[j];for(let i=1;i<nx-1;i++){const c=i+j*nx,dd=d[c];
+    if(dd>.003&&s[c]){const a=1-Math.exp(-3.6*dd),inv=255/dd,ia=1-a;
+      data[k]=wc[0]*ia+Math.min(255,r[c]*inv)*a;data[k+1]=wc[1]*ia+Math.min(255,g[c]*inv)*a;data[k+2]=wc[2]*ia+Math.min(255,b[c]*inv)*a}
+    else{data[k]=wc[0];data[k+1]=wc[1];data[k+2]=wc[2]}data[k+3]=255;k+=4}}
+  octx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.save();ctx.beginPath();ctx.rect(0,0,W,floorY);ctx.clip();ctx.drawImage(off,0,0,(nx-2)*h,(ny-2)*h);
+  // bubbles ride the current
+  ctx.fillStyle='rgba(255,255,255,.22)';ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;
+  for(const p of bubbles){ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
+  ctx.restore();
+  if(wallDirty)drawWalls();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(wallC,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(drag&&drag.tool!=='wall'){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.setLineDash([4,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(drag.lx,drag.ly,h*3,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+function moveBubbles(dt){for(const p of bubbles){const[u,v]=F.vel(p.x+h,p.y+h);p.x+=u*dt;p.y+=(v-p.sp)*dt;
+  if(p.y<4||p.x<-4||p.x>W+4||!F.s[Math.floor(p.x/h+1)+Math.floor(p.y/h+1)*F.nx]){p.x=Math.random()*W;p.y=floorY-4-Math.random()*20;if(F.inflow&&Math.random()<.5){p.x=4;p.y=Math.random()*floorY}}}}
+
+/* ---------- input ---------- */
+const inTank=(x,y)=>y>=0&&y<floorY&&x>=0&&x<W;
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('pointerdown',e=>{
+  if(!$('panel').hidden)toggleSettings(false);
+  const px=e.clientX,py=e.clientY;if(!inTank(px,py))return;
+  stage.setPointerCapture(e.pointerId);dismissCoach();
+  const tool=e.button===2?'wall':set.tool;drag={tool,lx:px,ly:py,t:performance.now(),dist:0,erase:e.button===2};
+  if(tool==='wall'){const i=Math.floor(px/h)+1,j=Math.floor(py/h)+1;if(!drag.erase)drag.erase=!F.s[i+j*F.nx]&&!F.fix[i+j*F.nx];paintWall(px,py);if(!drag.erase)once('wall','Build a maze for the ink','--lil')}
+  if(tool==='drop')dropAt(px,py,colour());
+});
+function paintWall(px,py){const R=1.9,ci=(px/h)+1,cj=(py/h)+1;let ch=false;
+  for(let j=Math.floor(cj-R);j<=Math.ceil(cj+R);j++)for(let i=Math.floor(ci-R);i<=Math.ceil(ci+R);i++)if((i+.5-ci)**2+(j+.5-cj)**2<=R*R&&F.solid(i,j,!drag.erase))ch=true;
+  if(ch){wallDirty=true;sfx.tok()}}
+stage.addEventListener('pointermove',e=>{if(!drag)return;const px=e.clientX,py=Math.min(e.clientY,floorY-1),now=performance.now();
+  const dt=Math.max(8,now-drag.t)/1000,dx=px-drag.lx,dy=py-drag.ly,L=Math.hypot(dx,dy);
+  if(drag.tool==='wall'){const n=Math.max(1,Math.ceil(L/(h*.8)));for(let k=1;k<=n;k++)paintWall(drag.lx+dx*k/n,drag.ly+dy*k/n)}
+  else if(L>0){let vx=dx/dt,vy=dy/dt;const sp=Math.hypot(vx,vy),cap=2600;if(sp>cap){vx*=cap/sp;vy*=cap/sp}
+    const n=Math.max(1,Math.ceil(L/(h*1.5))),col=colour();
+    for(let k=1;k<=n;k++){const x=drag.lx+dx*k/n+h,y=drag.ly+dy*k/n+h;
+      if(drag.tool==='ink')F.splat(x,y,vx*.7,vy*.7,h*2.8,col,.28);else if(drag.tool==='stir')F.splat(x,y,vx*.9,vy*.9,h*3.2,null,0)}
+    if(drag.tool==='drop'){drag.dist+=L;if(drag.dist>60){drag.dist=0;dropAt(px,py,col)}}
+    else{swish(sp/40000);if(drag.tool==='ink')once('splash','Splash!','--sky')}}
+  drag.lx=px;drag.ly=py;drag.t=now});
+const release=()=>{drag=null};
+stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+
+/* ---------- loop ---------- */
+let last=performance.now(),acc=0,frameN=0;
+const opts=()=>({weight:set.weight*WEIGHT,visc:VISC[set.visc],curl:CURL[set.curl],fade:FADE[set.fade],iters:30});
+function frame(now){
+  const el=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused){acc+=el;const hs=1/60;let n=0;
+    while(acc>=hs&&n<2){const dt=hs*set.speed;auto(dt);F.step(dt,opts());moveBubbles(dt);simT+=dt;acc-=hs;n++}
+    if(n===2)acc=0;
+    if(frameN++%8===0){const{nx,ny,s,d,u,v}=F;let ink=0,fl=0,top=0;
+      for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!s[c])continue;fl++;if(d[c]>.04)ink++;const q=u[c]*u[c]+v[c]*v[c];if(q>top)top=q}
+      const pct=Math.round(ink/fl*100),spd=Math.round(Math.sqrt(top));
+      $('s-ink').textContent=pct+'%';$('s-sp').textContent=spd.toLocaleString();$('s-dr').textContent=drops;
+      if(spd>1100&&set.scene!=='whirl')once('fast','Whoa, look at it whirl!','--yel');
+      if(pct>70)once('lots','So much ink!','--cor')}
+  }
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const IC={
+  pause:'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  on:'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  off:'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+};
+$('picks').innerHTML=TOOLS.map(([id,n,c,svg],k)=>`<button class="pick" role="radio" data-t="${id}" style="--ring:${c}" aria-label="${n}, key ${k+1}"><svg viewBox="0 0 30 30" aria-hidden="true">${svg}</svg>${n}</button>`).join('');
+$('cols').innerHTML=COLS.map(([n,c,d],k)=>`<button class="sw${c?'':' rb'}" role="radio" data-c="${k}" aria-label="${n} ink"${c?` style="--c:${c};--d:${d}"`:''}></button>`).join('');
+const weightName=v=>Math.abs(v)<.05?'Neutral':(v>0?(v<.5?'Sinks a bit':'Sinks'):(v>-.5?'Floats a bit':'Floats'));
+function ui(){
+  $('we').value=set.weight;$('we-o').textContent=weightName(+set.weight);$('vi').value=set.visc;$('vi-o').textContent=VISCN[set.visc];
+  $('cu').value=set.curl;$('cu-o').textContent=set.curl?set.curl:'Off';$('fa').value=set.fade;$('fa-o').textContent=FADEN[set.fade];
+  $('sp').value=set.speed;$('sp-o').textContent=(+set.speed).toFixed(2).replace(/0$/,'')+'×';
+  $('pause').innerHTML=paused?IC.play:IC.pause;$('pause').setAttribute('aria-label',paused?'Play':'Pause');
+  $('tool-snd').innerHTML=set.snd?IC.on:IC.off;$('tool-snd').setAttribute('aria-pressed',set.snd);
+  for(const b of document.querySelectorAll('.pick'))b.setAttribute('aria-checked',b.dataset.t===set.tool);
+  for(const b of document.querySelectorAll('.sw'))b.setAttribute('aria-checked',+b.dataset.c===set.col);
+  for(const b of document.querySelectorAll('#presets button[data-p]'))b.setAttribute('aria-pressed',b.dataset.p===set.scene);
+  const t=TOOLS.find(t=>t[0]===set.tool);$('badge').textContent=t[1];$('badge').style.background=t[2];
+  stage.className='t-'+set.tool;
+}
+function toggleSettings(open=$('panel').hidden){$('panel').hidden=!open;$('tool-set').setAttribute('aria-pressed',open)}
+const pickTool=t=>{set.tool=t;ui();sfx.click()};
+$('picks').addEventListener('click',e=>{const b=e.target.closest('.pick');if(b)pickTool(b.dataset.t)});
+$('cols').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){set.col=+b.dataset.c;if(set.tool==='stir'||set.tool==='wall')set.tool='ink';ui();sfx.click()}});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){load(b.dataset.p);sfx.click();toast(SCENES[set.scene].lead,'--sky')}});
+for(const k of['we','vi','cu','fa','sp'])$(k).addEventListener('input',e=>{const key={we:'weight',vi:'visc',cu:'curl',fa:'fade',sp:'speed'}[k];set[key]=+e.target.value;ui()});
+const shake=()=>{for(let k=0;k<14;k++){const a=Math.random()*7,s=500+Math.random()*700;F.splat(Math.random()*W+h,Math.random()*floorY+h,Math.cos(a)*s,Math.sin(a)*s,h*5,null,0)}swish(.06);toast('Shake shake shake!','--yel',true)};
+const clearInk=()=>{F.d.fill(0);F.r.fill(0);F.g.fill(0);F.b.fill(0);toast('Fresh water','--sky',true)};
+$('shake').addEventListener('click',shake);$('clearink').addEventListener('click',clearInk);
+$('clearwall').addEventListener('click',()=>{const{nx,ny}=F;let any=false;for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++)if(F.solid(i,j,false))any=true;wallDirty=true;if(any)toast('Walls gone','--lil',true)});
+const togglePause=()=>{paused=!paused;last=performance.now();ui()};
+$('pause').addEventListener('click',togglePause);
+$('tool-reset').addEventListener('click',()=>{load(set.scene);toast('Good as new','--lil')});
+$('tool-snd').addEventListener('click',()=>{set.snd=!set.snd;ui();sfx.click()});
+$('tool-set').addEventListener('click',()=>toggleSettings());
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,a'))return;const k=e.key;
+  if(/^[1-4]$/.test(k))pickTool(TOOLS[+k-1][0]);
+  else if(k===' '&&!e.target.closest('button')){e.preventDefault();togglePause()}
+  else if(k==='c'||k==='C')clearInk();
+  else if(k==='s'||k==='S')shake();
+  else if(k==='r'||k==='R')load(set.scene);
+  else if(k==='Escape')toggleSettings(false);
+});
+let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{resize();load(set.scene)},120)});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({set:{...set}}));
+function start(d){
+  if(d?.set)Object.assign(set,d.set);
+  resize();const keep={...set};load(set.scene);if(d?.set){Object.assign(set,{weight:keep.weight,tool:keep.tool});ui()}
+  requestAnimationFrame(frame);
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

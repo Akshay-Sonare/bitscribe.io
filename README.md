@@ -13,6 +13,7 @@ physics/
   pendulum.html       Double pendulum: chaos with twin, triplet or swarm copies
   sand.html           Falling sand: a cellular automaton sandbox
   cloth.html          Cloth simulation: tearable Verlet cloth
+  ink.html            Ink in water: an incompressible fluid solver
 ```
 
 ## Run it locally
@@ -68,3 +69,14 @@ Any static host works, for example GitHub Pages, Netlify or Cloudflare Pages. Po
 - Balls bounce off each other with momentum shared by size (bounce 0.8), bounce off the floor (0.55, so about 30% of the drop height), roll along it with a little friction, and fall within 1% of the textbook time; a glancing hit sends both balls off at angles with momentum conserved apart from a light air drag
 - Checked: a hanging rope settles into a catenary within 0.2% of the textbook sag; the curtain hangs with about 0.7% stretch and doesn't tear on its own or from 300 px drags; setting tearing to Never stops all rips; it runs about 1,100 steps a second, where the page needs 120
 - Simplified: there is no air resistance beyond simple damping, the cloth can pass through itself, wind pushes every point the same way rather than flowing around the fabric, balls collide with the points of the cloth, not the gaps between them, and they slide on cloth rather than rolling with friction
+
+## Ink in water
+
+`physics/ink.html`. Swirl coloured ink through a tank of water, drop heavy ink that sinks, and build walls for the water to flow around.
+
+- Tools: Ink (stir and add ink), Stir (move the water only), Drop (a blob of ink) and Wall (draw solid walls; right-drag or start on a wall to erase)
+- Scenes: still water, ink drops sinking from the top, a river flowing past a rock, and a whirlpool that winds rainbow ink into spirals
+- It solves the incompressible Euler equations on a staggered (MAC) grid, the method from Stam's stable fluids and Müller's ten-minute fluid: forces, then viscosity (implicit diffusion), then a pressure projection with 30 passes of over-relaxed Gauss-Seidel, then semi-Lagrangian advection of the water and the ink
+- Ink weight uses the Boussinesq approximation: ink is slightly denser (or lighter) than water, so each face of the grid is pushed down (or up) by the ink next to it. Swirliness is vorticity confinement, which puts back small swirls the grid would smear out
+- Checked: after the projection the water is incompressible to within 1.3% of its top speed at the worst cell (0.05% on average); no water flows through walls; ink is conserved in a closed tank; heavy ink sinks, light ink rises and neutral ink stays put; the river sheds vortices from the rock with a Strouhal number of 0.20, matching real flow past a cylinder (about 0.2); thicker settings drain a whirlpool's energy faster; it runs about 220 steps a second on a desktop-sized grid, where the page needs 60
+- Simplified: it is 2D; the grid smooths the flow, so a whirlpool loses about half its energy in 5 seconds even with no thickness; ink spreads a little more than real ink because the grid blurs it; the closed tank puts back the small amount of ink the blurring rounds away by scaling the rest; the river's open right-hand edge lets water and ink leave freely

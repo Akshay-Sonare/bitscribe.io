@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bitscribe lab</title>
-<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It opens with an animated orbiting planets scene, floating stickers and chunky colourful buttons on a dark night-sky background, then shows bright cards for the gravity playground, double pendulum, falling sand and cloth simulation toys, with live previews, and colourful cards for planned experiments. Similar to a playful creative coding portfolio or digital garden.">
+<meta name="claude:search" content="The home page of bitscribe, a personal lab of small playable coding experiments. It opens with an animated orbiting planets scene, floating stickers and chunky colourful buttons on a dark night-sky background, then shows bright cards for the gravity playground, double pendulum, falling sand, cloth simulation and ink in water toys, with live previews. Similar to a playful creative coding portfolio or digital garden.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
 <style>
@@ -77,15 +77,9 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
 #sandp{image-rendering:pixelated}
 .feat.clothc{background:var(--sky);box-shadow:0 10px 0 var(--sky-d);transform:rotate(.5deg)}
 .feat.clothc .art{background:#0b0c12}
+.feat.inkc{background:var(--lil);box-shadow:0 10px 0 var(--lil-d);transform:rotate(-.5deg)}
+.feat.inkc .art{background:#0e1a3e}
 
-.bench{margin-top:64px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px;margin-top:24px}
-.card{background:var(--c);color:var(--deep);border-radius:24px;padding:20px;box-shadow:0 7px 0 var(--d);transform:rotate(var(--r));transition:transform .2s;position:relative}
-.card:hover{transform:rotate(0) translateY(-4px)}
-.card svg{width:100%;height:110px;display:block;margin-bottom:14px;background:#ffffff55;border-radius:16px}
-.card h3{font-size:22px}
-.card p{margin:6px 0 0;font-weight:700;font-size:15px;line-height:1.45}
-.card .soon{position:absolute;top:-12px;right:14px;--c:#fff;--d:#0003;font-size:13px;--r:5deg}
 
 /* about */
 .about .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
@@ -141,7 +135,7 @@ footer .btn{min-height:46px;font-size:16px}
 <svg class="wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C180 0 360 0 540 30 S900 60 1080 30 1320 0 1440 20 V60 H0z" fill="currentColor"/></svg>
 <section class="exp band" id="experiments"><div class="wrap">
   <h2>Pick a toy</h2>
-  <p class="lead">Four are ready to play, and more are on the bench.</p>
+  <p class="lead">Five are ready to play, with more on the way.</p>
 
   <article class="feat">
     <a class="art" href="physics/gravity.html" aria-label="Open the gravity playground"><canvas id="mini"></canvas><span class="sticker" style="--c:var(--mint);--d:var(--mint-d)">Live now</span></a>
@@ -174,7 +168,7 @@ footer .btn{min-height:46px;font-size:16px}
   </article>
 
   <article class="feat alt clothc">
-    <a class="art" href="physics/cloth.html" aria-label="Open the cloth simulation"><canvas id="clothp"></canvas><span class="sticker" style="--c:var(--pink);--d:var(--pink-d)">New!</span></a>
+    <a class="art" href="physics/cloth.html" aria-label="Open the cloth simulation"><canvas id="clothp"></canvas><span class="sticker" style="--c:var(--yel);--d:var(--yel-d)">Live now</span></a>
     <div class="txt">
       <h3>Cloth simulation</h3>
       <ul id="feats4"></ul>
@@ -183,11 +177,15 @@ footer .btn{min-height:46px;font-size:16px}
     </div>
   </article>
 
-  <div class="bench">
-    <h2>On the bench</h2>
-    <p class="lead">Ideas lined up next.</p>
-    <div class="grid" id="bench"></div>
-  </div>
+  <article class="feat inkc">
+    <a class="art" href="physics/ink.html" aria-label="Open ink in water"><canvas id="inkp"></canvas><span class="sticker" style="--c:var(--pink);--d:var(--pink-d)">New!</span></a>
+    <div class="txt">
+      <h3>Ink in water</h3>
+      <ul id="feats5"></ul>
+      <a class="btn" href="physics/ink.html">Play it
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </article>
 </div></section>
 <svg class="wave flip" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C180 0 360 0 540 30 S900 60 1080 30 1320 0 1440 20 V60 H0z" fill="currentColor"/></svg>
 
@@ -234,10 +232,12 @@ const feats4=[
 ];
 document.getElementById('feats4').innerHTML=feats4.map(li).join('');
 
-const bench=[
-  ['Ink in water','A swirly fluid you stir with your mouse.','--mint','1.5deg',`<path d="M100 55 m0 0 a6 6 0 1 1 12 0 a14 14 0 1 1 -28 0 a22 22 0 1 1 44 0 a30 30 0 1 1 -60 0 a38 38 0 1 1 76 0" stroke="${D}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`]
+const feats5=[
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M13 15a2 2 0 0 1 4 0a4 4 0 0 1-8 0a6 6 0 0 1 12 0" fill="none" stroke="#7cc6ff" stroke-width="2.6" stroke-linecap="round"/>','Swirl coloured ink through a real fluid'],
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><path d="M15 7c4 5 5 7 5 9a5 5 0 01-10 0c0-2 1-4 5-9z" fill="#ff7aa8"/>','Drop heavy ink and watch it sink in mushroom clouds'],
+  ['<circle cx="15" cy="15" r="13" fill="#1d1433"/><circle cx="12" cy="15" r="4" fill="#c9b6ff"/><path d="M17 11q3 2 6 0M17 19q3-2 6 0" stroke="#8ee3d1" stroke-width="2.4" fill="none" stroke-linecap="round"/>','Build walls, or watch a river swirl past a rock']
 ];
-document.getElementById('bench').innerHTML=bench.map(([n,d,c,r,art])=>`<article class="card" style="--c:var(${c});--d:var(${c}-d);--r:${r}"><span class="sticker soon">Coming soon</span><svg viewBox="0 0 200 110" aria-hidden="true">${art}</svg><h3>${n}</h3><p>${d}</p></article>`).join('');
+document.getElementById('feats5').innerHTML=feats5.map(li).join('');
 
 const steps=[
   ['--cor','<path d="M8 8h14M8 15h14M8 22h9" stroke="#1d1433" stroke-width="3" stroke-linecap="round"/>','One file per experiment','No build step and no framework, just a page you can open.'],
@@ -366,6 +366,23 @@ function clothPreview(cv){
   new ResizeObserver(fit).observe(cv);fit();if(still)for(let k=0;k<200;k++)step();requestAnimationFrame(draw);
 }
 clothPreview(document.getElementById('clothp'));
+
+function inkPreview(cv){
+  const ctx=cv.getContext('2d');let w=0,h=0,d=1,t=0,P=[];
+  const cols=['#ffd166','#ff6b4a','#7cc6ff','#ff7aa8','#8ee3d1'];
+  const fit=()=>{d=devicePixelRatio||1;w=cv.clientWidth;h=cv.clientHeight;cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#0e1a3e';ctx.fillRect(0,0,w,h);seed()};
+  function seed(){P=[];for(let k=0;k<5;k++){const cx=w*(.2+.15*k),cy=h*(.35+.3*(k%2));for(let n=0;n<70;n++){const a=Math.random()*7,r=Math.random()*14;P.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,c:cols[k]})}}}
+  // a few drifting whirlpools stir the ink: each one spins the water around it
+  const V=[[.3,.4,1],[.7,.6,-1],[.5,.3,-.8],[.45,.75,.9]];
+  function vel(x,y){let u=0,v=0;for(const[a,b,s]of V){const cx=w*(a+.08*Math.sin(t*.004+s)),cy=h*(b+.08*Math.cos(t*.005+s)),dx=x-cx,dy=y-cy,r2=dx*dx+dy*dy+400;const k=s*1800/r2*Math.exp(-r2/(w*w*.06));u-=dy*k;v+=dx*k}return[u,v]}
+  function step(){t++;for(const p of P){const[u,v]=vel(p.x,p.y);p.x+=u*.016*20;p.y+=v*.016*20;if(p.x<0||p.x>w||p.y<0||p.y>h){p.x=Math.random()*w;p.y=Math.random()*h}}
+    if(t%900===0){ctx.fillStyle='#0e1a3e';ctx.fillRect(0,0,w,h);seed()}}
+  function draw(){if(!still)step();ctx.fillStyle='rgba(14,26,62,.035)';ctx.fillRect(0,0,w,h);
+    for(const p of P){ctx.fillStyle=p.c;ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(p.x,p.y,2.6,0,7);ctx.fill()}ctx.globalAlpha=1;
+    if(!still)requestAnimationFrame(draw)}
+  new ResizeObserver(fit).observe(cv);fit();if(still)for(let k=0;k<200;k++){step();draw()}requestAnimationFrame(draw);
+}
+inkPreview(document.getElementById('inkp'));
 }
 </script>
 </body>
