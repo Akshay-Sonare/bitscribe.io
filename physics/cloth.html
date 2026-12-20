@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloth simulation</title>
+<meta name="claude:search" content="An interactive cloth simulation where you grab, stretch and rip a sheet of striped fabric, snip it with scissors, pin it in new places and drop heavy balls onto it. It runs a Verlet spring simulation with wind, tearing and ball collisions, with chunky colourful game-style buttons and scenes like a curtain, a flag in the wind, a hammock and a rope bridge. Similar to a tearable cloth or fabric physics toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--deep:#1d1433;--glass:rgba(24,19,48,.86);--edge:#3a3266;--yel:#ffd166;--yel-d:#c99a2e;--cor:#ff6b4a;--cor-d:#b8432b;--sky:#7cc6ff;--sky-d:#3f86c0;--pink:#ff7aa8;--pink-d:#c04673;--mint:#8ee3d1;--mint-d:#45a491;--lil:#c9b6ff;--lil-d:#8a72d1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b0c12;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+a{color:inherit}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.t-cut{cursor:crosshair}#stage.t-pin,#stage.t-ball{cursor:copy}#stage.held{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;z-index:3}
+button,.chip{font:600 16px/1 Fredoka,system-ui,sans-serif;border:0;cursor:pointer;color:var(--deep);background:var(--c,var(--yel));box-shadow:0 4px 0 var(--d,var(--yel-d));border-radius:16px;min-height:44px;padding:0 16px;transition:transform .08s,box-shadow .08s,filter .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+button:hover,.chip:hover{filter:brightness(1.08)}
+button:active,.chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--d,var(--yel-d))}
+button:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+svg{width:22px;height:22px;flex:none}
+
+.top{top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.back{--c:#2a2450;--d:#16122e;color:#fff}
+.title{font:700 clamp(18px,2.4vw,24px)/1 Fredoka,sans-serif;background:var(--glass);border:2px solid var(--edge);border-radius:999px;padding:10px 18px;display:flex;align-items:center;gap:10px}
+.title b{font:600 14px/1 Fredoka;background:var(--sky);color:var(--deep);border-radius:999px;padding:5px 10px}
+.tools{margin-left:auto;display:flex;gap:8px}
+.ico{width:48px;min-width:48px;padding:0;border-radius:50%;--c:#2a2450;--d:#16122e;color:#fff}
+#pause{--c:var(--yel);--d:var(--yel-d);color:var(--deep)}
+.ico[aria-pressed=true]{--c:var(--lil);--d:var(--lil-d);color:var(--deep)}
+
+.stats{top:76px;left:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.stat{background:var(--glass);border:2px solid var(--edge);border-radius:14px;padding:6px 12px;font-size:14px;display:flex;align-items:baseline;gap:6px}
+.stat b{font:700 20px/1 Fredoka;color:var(--c);font-variant-numeric:tabular-nums}
+
+#dock{left:50%;bottom:16px;transform:translateX(-50%);width:min(920px,calc(100% - 28px));background:var(--glass);border:2px solid var(--edge);border-radius:26px;padding:14px 16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;align-items:end}
+#dock h2{font:600 14px/1 Fredoka;color:#cfc8f0;margin:0 0 10px}
+.picks{display:flex;gap:8px}
+.pick{--c:#2a2450;--d:#16122e;color:#fff;flex-direction:column;gap:6px;min-height:80px;width:76px;padding:8px 4px;border-radius:20px;font-size:15px}
+.pick svg{width:30px;height:30px}
+.pick[aria-checked=true]{--c:#3b3270;--d:#1b1640;outline:3px solid var(--ring);outline-offset:0}
+.pick[aria-checked=true] svg{animation:wob .9s ease-in-out infinite}
+@keyframes wob{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.scenes{display:flex;gap:10px;flex-wrap:wrap}
+.scenes button{flex:none}
+.scenes button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+
+#panel{top:76px;right:14px;width:min(320px,calc(100% - 28px));background:#1d1838;border:2px solid var(--edge);border-radius:22px;padding:18px;display:grid;gap:14px;box-shadow:0 18px 40px #0008;transform-origin:top right;animation:pop .18s ease-out}
+#panel[hidden]{display:none}
+#panel h2{font:700 20px/1 Fredoka;margin:0}
+.sl{display:grid;grid-template-columns:1fr auto;gap:6px;font:600 15px Fredoka}
+.sl output{background:var(--c);color:var(--deep);border-radius:8px;padding:2px 8px;font-size:14px}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:#3a3266}
+input[type=range]::-moz-range-track{height:12px;border-radius:99px;background:#3a3266}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 3px 0 #0006}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:4px solid #fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 button{--c:#2a2450;--d:#16122e;color:#fff}
+.keys{font-size:13px;color:#b9b2dc;margin:0}
+
+#toasts{top:128px;left:50%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 28px)}
+.toast{font:700 18px/1.15 Fredoka;background:var(--c);color:var(--deep);padding:12px 18px;border-radius:16px;box-shadow:0 4px 0 var(--d);text-align:center;animation:pop .25s cubic-bezier(.3,1.6,.5,1),out .3s 2.2s forwards}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes out{to{transform:translateY(-10px);opacity:0}}
+#coach{left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;transition:opacity .4s;width:max-content;max-width:calc(100% - 28px);bottom:200px}
+#coach.gone{opacity:0}
+#coach p{font:700 20px/1.1 Fredoka;background:var(--yel);color:var(--deep);border-radius:18px;padding:12px 18px;margin:0;box-shadow:0 4px 0 var(--yel-d);animation:wig 2.4s ease-in-out infinite}
+#coach small{display:block;font:500 14px Nunito;margin-top:4px}
+@keyframes wig{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-4px)}}
+
+@media(max-width:720px){
+  .title span{display:none}
+  .title{padding:10px 14px}
+  .tools{gap:6px}.ico{width:44px;min-width:44px;min-height:44px}
+  .stats{top:70px}.stat{font-size:13px;padding:5px 9px}.stat b{font-size:17px}
+  #dock{grid-template-columns:minmax(0,1fr);bottom:10px;padding:12px;gap:10px}
+  .pick{min-height:70px;width:auto;flex:1}
+  .scenes{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px}
+  #panel{top:70px}
+  .back span{display:none}
+}
+@media(max-width:420px){#tool-snd{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" aria-label="Cloth simulation"></canvas></div>
+
+<div class="ui top">
+  <a class="chip back" href="../index.html" aria-label="Back to the lab"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lab</span></a>
+  <div class="title"><span>Cloth simulation</span><b id="badge">Grab</b></div>
+  <div class="tools">
+    <button class="ico" id="pause" aria-label="Pause"></button>
+    <button class="ico" id="tool-reset" aria-label="Reset the scene"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="ico" id="tool-snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ico" id="tool-set" aria-label="Settings" aria-pressed="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+  </div>
+</div>
+
+<div class="ui stats">
+  <div class="stat" style="--c:var(--sky)">Threads <b id="s-th">0</b></div>
+  <div class="stat" style="--c:var(--pink)">Torn <b id="s-torn">0</b></div>
+  <div class="stat" style="--c:var(--yel)">Balls <b id="s-ball">0</b></div>
+</div>
+
+<div class="ui" id="toasts" aria-live="polite"></div>
+<div class="ui" id="coach"><p>Grab the cloth and pull<small>pull hard enough and it rips!</small></p></div>
+
+<section class="ui" id="panel" hidden aria-label="Settings">
+  <h2>Tweak the fabric</h2>
+  <label class="sl" style="--c:var(--yel)">Gravity<output id="g-o"></output><input type="range" id="g" min="0" max="3" step="0.1" value="1"></label>
+  <label class="sl" style="--c:var(--sky)">Wind<output id="w-o"></output><input type="range" id="w" min="0" max="3" step="0.1" value="0"></label>
+  <label class="sl" style="--c:var(--mint)">Stiffness<output id="it-o"></output><input type="range" id="it" min="2" max="16" step="1" value="8"></label>
+  <label class="sl" style="--c:var(--pink)">How easily it tears<output id="te-o"></output><input type="range" id="te" min="1" max="5" step="1" value="3"></label>
+  <div class="row2">
+    <button id="unpin">Drop it</button>
+    <button id="clearb">Clear balls</button>
+  </div>
+  <p class="keys">Keys: 1 to 4 pick a tool, W toggles wind, Space pauses, R resets. Right-drag also cuts.</p>
+</section>
+
+<nav class="ui" id="dock" aria-label="Cloth controls">
+  <div>
+    <h2>Your hand</h2>
+    <div class="picks" role="radiogroup" aria-label="Tool" id="picks"></div>
+  </div>
+  <div>
+    <h2>Pick a scene</h2>
+    <div class="scenes" id="presets">
+      <button data-p="curtain" style="--c:var(--cor);--d:var(--cor-d)">Curtain</button>
+      <button data-p="flag" style="--c:var(--yel);--d:var(--yel-d)">Flag</button>
+      <button data-p="hammock" style="--c:var(--mint);--d:var(--mint-d)">Hammock</button>
+      <button data-p="bridge" style="--c:var(--lil);--d:var(--lil-d)">Rope bridge</button>
+      <button id="windb" style="--c:var(--sky);--d:var(--sky-d)" aria-pressed="false">Wind</button>
+    </div>
+  </div>
+</nav>
+
+<script>
+{
+/* SIM START */
+// Verlet cloth: points remember where they were last step, so velocity is (now - before).
+// Threads are distance constraints solved a few times per step; a thread snaps when stretched past its limit.
+function makeCloth(cols,rows){
+  const N=cols*rows;
+  const c={cols,rows,N,x:new Float32Array(N),y:new Float32Array(N),ox:new Float32Array(N),oy:new Float32Array(N),pin:new Uint8Array(N),
+    A:[],B:[],R:[],alive:null,h:new Int32Array(N).fill(-1),v:new Int32Array(N).fill(-1),balls:[],torn:0,grab:-1,gx:0,gy:0,
+    floor:1e9,left:-1e9,right:1e9};
+  c.link=(a,b,dir)=>{const k=c.A.length;c.A.push(a);c.B.push(b);c.R.push(Math.hypot(c.x[b]-c.x[a],c.y[b]-c.y[a]));(dir?c.v:c.h)[a]=k};
+  c.build=()=>{for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const p=j*cols+i;if(i<cols-1)c.link(p,p+1,0);if(j<rows-1)c.link(p,p+cols,1)}
+    c.A=Int32Array.from(c.A);c.B=Int32Array.from(c.B);c.R=Float32Array.from(c.R);c.alive=new Uint8Array(c.A.length).fill(1)};
+  c.step=(dt,o)=>{
+    const{x,y,ox,oy,pin,A,B,R,alive}=c,g=o.g*1400,dt2=dt*dt,damp=.99;c.t=(c.t||0)+dt;const t=c.t;
+    for(let p=0;p<N;p++){if(pin[p]||p===c.grab)continue;
+      const vx=(x[p]-ox[p])*damp,vy=(y[p]-oy[p])*damp;ox[p]=x[p];oy[p]=y[p];
+      let ax=0,ay=g;
+      if(o.wind){const gust=.65+.35*Math.sin(t*.7)*Math.sin(t*1.9+.5);ax=o.wind*3200*gust*(.75+.25*Math.sin(t*3.1+y[p]*.02+(p%cols)*.25));ay+=o.wind*120*Math.sin(t*2.3+p*.37)}
+      x[p]+=vx+ax*dt2;y[p]+=vy+ay*dt2}
+    for(const b of c.balls){const vx=(b.x-b.ox)*.995,vy=(b.y-b.oy)*.995;b.ox=b.x;b.oy=b.y;b.x+=vx;b.y+=vy+g*dt2}
+    const lim=o.tear;let snapped=0;
+    for(let it=0;it<o.iters;it++){
+      if(c.grab>=0){x[c.grab]=c.gx;y[c.grab]=c.gy}
+      for(let k=0;k<A.length;k++){if(!alive[k])continue;const a=A[k],b=B[k];
+        const dx=x[b]-x[a],dy=y[b]-y[a],d=Math.hypot(dx,dy)||1e-6;
+        const wa=pin[a]||a===c.grab?0:1,wb=pin[b]||b===c.grab?0:1;if(!(wa+wb))continue;
+        const s=(d-R[k])/d/(wa+wb);x[a]+=dx*s*wa;y[a]+=dy*s*wa;x[b]-=dx*s*wb;y[b]-=dy*s*wb}
+      for(const bl of c.balls){const r=bl.r,r2=r*r;
+        for(let p=0;p<N;p++){const dx=x[p]-bl.x,dy=y[p]-bl.y,d2=dx*dx+dy*dy;if(d2>=r2)continue;
+          const d=Math.sqrt(d2)||1e-6,push=r-d,nx=dx/d,ny=dy/d,share=pin[p]||p===c.grab?0:.98;
+          x[p]+=nx*push*share;y[p]+=ny*push*share;bl.x-=nx*push*(1-share);bl.y-=ny*push*(1-share)}}
+      for(let p=0;p<N;p++){if(y[p]>c.floor){y[p]=c.floor;ox[p]=x[p]-(x[p]-ox[p])*.5}}
+    }
+    for(const b of c.balls){
+      if(b.y+b.r>c.floor){const vy=b.y-b.oy;b.y=c.floor-b.r;b.oy=b.y+vy*.45;b.ox=b.x-(b.x-b.ox)*.9;if(vy>4)b.bump=Math.max(b.bump||0,vy)}
+      if(b.x-b.r<c.left){const vx=b.x-b.ox;b.x=c.left+b.r;b.ox=b.x+vx*.6}
+      if(b.x+b.r>c.right){const vx=b.x-b.ox;b.x=c.right-b.r;b.ox=b.x+vx*.6}}
+    // threads snap if they are still overstretched after the solver has had its go
+    for(let k=0;k<A.length;k++){if(!alive[k])continue;const d=Math.hypot(x[B[k]]-x[A[k]],y[B[k]]-y[A[k]]);if(d>R[k]*lim){alive[k]=0;snapped++}}
+    c.torn+=snapped;return snapped;
+  };
+  c.cut=(x1,y1,x2,y2,rad)=>{let n=0;const{x,y,A,B,alive}=c,lx=x2-x1,ly=y2-y1,L=lx*lx+ly*ly||1;
+    for(let k=0;k<A.length;k++){if(!alive[k])continue;const mx=(x[A[k]]+x[B[k]])/2,my=(y[A[k]]+y[B[k]])/2;
+      const u=Math.max(0,Math.min(1,((mx-x1)*lx+(my-y1)*ly)/L)),qx=x1+u*lx-mx,qy=y1+u*ly-my;
+      if(qx*qx+qy*qy<rad*rad){alive[k]=0;n++}}
+    c.torn+=n;return n};
+  c.energy=()=>{let e=0;for(let p=0;p<N;p++){const vx=c.x[p]-c.ox[p],vy=c.y[p]-c.oy[p];e+=vx*vx+vy*vy}return e};
+  return c;
+}
+/* SIM END */
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const TOOLS=[
+  ['grab','Grab','#7cc6ff','<path d="M9 14V6a1.6 1.6 0 013.2 0v6M12.2 11V4.6a1.6 1.6 0 013.2 0V11M15.4 11V6a1.6 1.6 0 013.2 0v7c0 4-2.5 7-6.5 7-2.8 0-4.3-1.3-5.8-3.6L4 13a1.6 1.6 0 012.6-1.8L9 14" fill="#ffd166" stroke="#1d1433" stroke-width="1.6" stroke-linejoin="round" transform="translate(1 1) scale(1.1)"/>'],
+  ['cut','Snip','#ff7aa8','<circle cx="8" cy="23" r="4.5" fill="none" stroke="#ff7aa8" stroke-width="3"/><circle cx="22" cy="23" r="4.5" fill="none" stroke="#ff7aa8" stroke-width="3"/><path d="M10.5 19.5L21 4M19.5 19.5L9 4" stroke="#e9e6ff" stroke-width="3" stroke-linecap="round"/>'],
+  ['pin','Pin','#ffd166','<path d="M15 3l8 8-3 1-4 5 1 4-2 2-4.5-4.5L5 24l-1-1 5.5-5.5L5 13l2-2 4 1 5-4z" fill="#ff6b4a" stroke="#1d1433" stroke-width="1.6" stroke-linejoin="round"/>'],
+  ['ball','Ball','#ff6b4a','<circle cx="15" cy="15" r="11" fill="#c9b6ff" stroke="#1d1433" stroke-width="2"/><circle cx="11" cy="11" r="3.5" fill="#fff" opacity=".8"/>']
+];
+const SCENES={
+  curtain:{cols:44,rows:30,mc:26,mr:26,wind:.08,lead:'Pull it, rip it, or snip it with scissors',
+    pat:(i,j)=>(i>>1)%2?[255,107,74]:[255,140,110],pins:(i,j,c,r)=>j===0&&i%2===0},
+  flag:{cols:40,rows:24,mc:24,mr:18,wind:2.2,lead:'Feel the breeze. Try snipping a corner',
+    pat:(i,j,c,r)=>[[255,209,102],[255,122,168],[124,198,255],[142,227,209]][Math.floor(j/r*4)],pins:(i,j)=>i===0},
+  hammock:{cols:40,rows:16,mc:26,mr:12,wind:0,lead:'Drop a ball into the hammock',tool:'ball',
+    pat:(i,j)=>(((i>>1)+(j>>1))&1)?[142,227,209]:[233,250,245],pins:(i,j,c,r)=>j===0&&(i===0||i===c-1)},
+  bridge:{cols:64,rows:5,mc:36,mr:5,wind:0,weak:.11,lead:'Drop balls on the bridge until it snaps',tool:'ball',
+    pat:(i,j)=>(i>>1)%2?[201,182,255]:[170,145,235],pins:(i,j,c)=>i===0||i===c-1}
+};
+const TEAR=[0,1.6,2,2.6,3.6,Infinity];
+let set={tool:'grab',g:1,w:0,it:8,te:3,snd:true,scene:'curtain'};
+let cloth=null,W=0,H=0,dpr=1,floorY=0,paused=false,drag=null,trail=[],bg=null,scene=null,deco=null;
+
+/* ---------- sound ---------- */
+let ac=null,noise=null;
+const audio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return ac}catch(e){return null}};
+function tone(f1,f2,dur,type='sine',vol=.08){if(!set.snd||!audio())return;
+  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+dur);
+  g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+dur)}
+function rip(vol=.12,dur=.18){if(!set.snd||!audio())return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime;
+  s.buffer=noise;f.type='bandpass';f.frequency.setValueAtTime(2400,n);f.frequency.exponentialRampToValueAtTime(700,n+dur);f.Q.value=1.2;
+  g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);s.connect(f).connect(g).connect(ac.destination);s.start(n);s.stop(n+dur)}
+const sfx={click:()=>tone(660,880,.06,'square',.04),snip:()=>tone(2600,1800,.05,'square',.03),pin:()=>tone(900,1300,.08,'triangle',.06),drop:()=>tone(500,250,.15,'triangle',.06),thud:v=>tone(120,50,.25,'sine',Math.min(.18,v*.01))};
+
+let lastToast=0;
+function toast(msg,c='--yel',force){const now=performance.now();if(!force&&now-lastToast<900)return;lastToast=now;
+  const el=document.createElement('div');el.className='toast';el.textContent=msg;el.style.setProperty('--c',`var(${c})`);el.style.setProperty('--d',`var(${c}-d)`);
+  $('toasts').append(el);setTimeout(()=>el.remove(),2600);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
+let coached=false;try{coached=localStorage.getItem('bs-cloth-coach')==='1'}catch(e){}
+if(coached)$('coach').classList.add('gone');
+function dismissCoach(){if(coached)return;coached=true;$('coach').classList.add('gone');try{localStorage.setItem('bs-cloth-coach','1')}catch(e){}}
+let ripped=false,shredded=false,lastRip=0;
+
+/* ---------- layout + scenes ---------- */
+function resize(){
+  dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const dockH=$('dock').offsetHeight+30;floorY=H-dockH;$('coach').style.bottom=(dockH+10)+'px';
+  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const b=bg.getContext('2d');b.scale(dpr,dpr);
+  b.fillStyle='#0b0c12';b.fillRect(0,0,W,H);
+  b.fillStyle='rgba(124,198,255,.08)';for(let x=16;x<W;x+=32)for(let y=16;y<floorY;y+=32){b.beginPath();b.arc(x,y,1.3,0,7);b.fill()}
+  const g=b.createRadialGradient(W/2,floorY*.45,0,W/2,floorY*.45,Math.max(W,H)*.6);g.addColorStop(0,'rgba(124,198,255,.10)');g.addColorStop(1,'rgba(124,198,255,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+  b.fillStyle='#17142d';b.fillRect(0,floorY,W,H-floorY);b.fillStyle='#2a2450';b.fillRect(0,floorY,W,4);
+  if(cloth){cloth.floor=floorY-2;cloth.left=0;cloth.right=W}
+}
+function load(name){
+  set.scene=name;scene=SCENES[name];const small=W<720,cols=small?scene.mc:scene.cols,rows=small?scene.mr:scene.rows;
+  const top=small?150:140,availH=floorY-top-30;
+  const sp=Math.min(18,(W*(name==='bridge'?.86:small?.78:.62))/(cols-1),availH*(name==='hammock'?.5:.82)/(rows-1));
+  const cw=sp*(cols-1);let x0=(W-cw)/2,y0=top;
+  if(name==='flag'){x0=Math.max(40,(W-cw)/2-W*.06);y0=top+10}
+  if(name==='bridge'){y0=top+availH*.35}
+  cloth=makeCloth(cols,rows);cloth.floor=floorY-2;cloth.left=0;cloth.right=W;
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const p=j*cols+i;cloth.x[p]=cloth.ox[p]=x0+i*sp;cloth.y[p]=cloth.oy[p]=y0+j*sp;if(scene.pins(i,j,cols,rows))cloth.pin[p]=1}
+  cloth.build();cloth.sp=sp;cloth.pat=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)cloth.pat.push(scene.pat(i,j,cols,rows));
+  deco={name,x0,y0,cw,sp,rows};set.w=scene.wind;if(scene.tool)set.tool=scene.tool;
+  ripped=shredded=false;ui();
+}
+
+/* ---------- drawing ---------- */
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);if(bg)ctx.drawImage(bg,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=cloth,{x,y,cols,rows,alive,h,v,pin,pat,sp}=c;
+  // scene props behind the cloth
+  if(deco.name==='curtain'){ctx.fillStyle='#c99a2e';ctx.strokeStyle='#1d1433';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(deco.x0-30,deco.y0-14,deco.cw+60,10,5);ctx.fill();ctx.stroke();
+    for(const xx of[deco.x0-34,deco.x0+deco.cw+34]){ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(xx,deco.y0-9,9,0,7);ctx.fill();ctx.stroke()}}
+  if(deco.name==='flag'){ctx.fillStyle='#e9e6ff';ctx.strokeStyle='#1d1433';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(deco.x0-9,deco.y0-24,8,floorY-deco.y0+24,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(deco.x0-5,deco.y0-26,8,0,7);ctx.fill();ctx.stroke()}
+  if(deco.name==='bridge'||deco.name==='hammock'){ctx.fillStyle='#96583a';ctx.strokeStyle='#1d1433';ctx.lineWidth=3;
+    const ends=deco.name==='bridge'?[0,cols-1]:[0,cols-1];for(const i of ends){const p=i;const px=x[p]+(i?6:-6);ctx.beginPath();ctx.roundRect(px-7,y[p]-14,14,floorY-y[p]+14,4);ctx.fill();ctx.stroke()}}
+  // fabric: fill every square whose four threads are intact, shaded by how squashed or stretched it is
+  const rest=sp*sp;
+  for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){const p=j*cols+i,q=p+1,r=p+cols,s=r+1;
+    const e1=h[p],e2=v[p],e3=v[q],e4=h[r];if(!(alive[e1]&&alive[e2]&&alive[e3]&&alive[e4]))continue;
+    const area=Math.abs((x[s]-x[p])*(y[r]-y[q])-(y[s]-y[p])*(x[r]-x[q]))/2;
+    const f=Math.max(.5,Math.min(1.15,.45+.6*area/rest)),col=pat[p];
+    ctx.fillStyle=`rgb(${col[0]*f|0},${col[1]*f|0},${col[2]*f|0})`;
+    ctx.beginPath();ctx.moveTo(x[p],y[p]);ctx.lineTo(x[q],y[q]);ctx.lineTo(x[s],y[s]);ctx.lineTo(x[r],y[r]);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1;ctx.stroke()}
+  // loose threads: any intact thread not inside a filled square
+  ctx.lineWidth=1.6;ctx.lineCap='round';
+  const A=c.A,B=c.B;
+  for(let k=0;k<A.length;k++){if(!alive[k])continue;const a=A[k],b=B[k];
+    const horiz=b===a+1;let inside=false;
+    if(horiz){const up=a-cols;if(up>=0&&alive[h[up]]&&alive[v[up]]&&alive[v[up+1]])inside=true;
+      if(!inside&&a+cols<c.N&&alive[v[a]]&&alive[v[a+1]]&&alive[h[a+cols]])inside=true}
+    else{const lf=a-1;if(a%cols>0&&alive[h[lf]]&&alive[v[lf]]&&alive[h[lf+cols]])inside=true;
+      if(!inside&&a%cols<cols-1&&alive[h[a]]&&alive[v[a+1]]&&alive[h[a+cols]])inside=true}
+    if(inside)continue;const col=pat[a];ctx.strokeStyle=`rgb(${col[0]},${col[1]},${col[2]})`;ctx.beginPath();ctx.moveTo(x[a],y[a]);ctx.lineTo(x[b],y[b]);ctx.stroke()}
+  // pins
+  for(let p=0;p<c.N;p++)if(pin[p]){ctx.fillStyle='#ff6b4a';ctx.strokeStyle='#1d1433';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x[p],y[p],4.5,0,7);ctx.fill();ctx.stroke()}
+  // balls
+  for(const b of c.balls){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(b.x,floorY+2,b.r*.9*Math.max(.3,1-(floorY-b.y)/600),5,0,0,7);ctx.fill();
+    ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+    const g=ctx.createRadialGradient(b.x-b.r*.4,b.y-b.r*.4,b.r*.1,b.x,b.y,b.r);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.45)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.strokeStyle='#1d1433';ctx.lineWidth=3;ctx.stroke()}
+  // grab ring + snip trail
+  if(c.grab>=0){ctx.strokeStyle='#fff';ctx.setLineDash([4,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(x[c.grab],y[c.grab],12,0,7);ctx.stroke();ctx.setLineDash([])}
+  const now=performance.now();trail=trail.filter(t=>now-t[2]<250);
+  if(trail.length>1){ctx.lineCap='round';for(let k=1;k<trail.length;k++){ctx.globalAlpha=1-(now-trail[k][2])/250;ctx.strokeStyle='#ff7aa8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(trail[k-1][0],trail[k-1][1]);ctx.lineTo(trail[k][0],trail[k][1]);ctx.stroke()}ctx.globalAlpha=1}
+}
+
+/* ---------- input ---------- */
+function nearest(px,py,maxd){let best=-1,bd=maxd*maxd;const{x,y,N}=cloth;for(let p=0;p<N;p++){const d=(x[p]-px)**2+(y[p]-py)**2;if(d<bd){bd=d;best=p}}return best}
+const BALLC=['#c9b6ff','#7cc6ff','#ffd166','#8ee3d1','#ff7aa8'];
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('pointerdown',e=>{
+  if(!$('panel').hidden)toggleSettings(false);
+  stage.setPointerCapture(e.pointerId);dismissCoach();const px=e.clientX,py=e.clientY;
+  const tool=e.button===2?'cut':set.tool;drag={tool,lx:px,ly:py};
+  if(tool==='grab'){const p=nearest(px,py,46);if(p>=0){cloth.grab=p;cloth.gx=px;cloth.gy=py;stage.classList.add('held')}}
+  else if(tool==='pin'){const p=nearest(px,py,30);if(p>=0){cloth.pin[p]^=1;sfx.pin();if(!cloth.pin[p]){cloth.ox[p]=cloth.x[p];cloth.oy[p]=cloth.y[p]}}else toast('Tap closer to the cloth to pin it','--lil')}
+  else if(tool==='ball'){if(cloth.balls.length>=10)cloth.balls.shift();const r=Math.max(14,Math.min(30,cloth.sp*1.7));
+    cloth.balls.push({x:px,y:Math.min(py,floorY-r-2),ox:px,oy:Math.min(py,floorY-r-2)-2,r,c:BALLC[cloth.balls.length%BALLC.length]});sfx.drop();
+    if(cloth.balls.length===1)toast('Incoming!','--lil')}
+  else if(tool==='cut')trail.push([px,py,performance.now()]);
+});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const px=e.clientX,py=e.clientY;
+  if(drag.tool==='grab'&&cloth.grab>=0){cloth.gx=px;cloth.gy=py}
+  if(drag.tool==='cut'){const n=cloth.cut(drag.lx,drag.ly,px,py,Math.max(6,cloth.sp*.45));trail.push([px,py,performance.now()]);if(n){sfx.snip();if(!ripped){ripped=true;toast('Snip snip!','--pink')}}}
+  drag.lx=px;drag.ly=py});
+const release=()=>{if(!drag)return;if(cloth.grab>=0){const p=cloth.grab;cloth.ox[p]=cloth.x[p];cloth.oy[p]=cloth.y[p]}cloth.grab=-1;drag=null;stage.classList.remove('held')};
+stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+
+/* ---------- loop ---------- */
+let last=performance.now(),acc=0,frameN=0;
+function frame(now){
+  const el=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused){acc+=el;const h=1/120;let n=0;
+    while(acc>=h&&n<8){const s=cloth.step(h,{g:set.g,wind:set.w,iters:set.it,tear:1+(TEAR[set.te]-1)*(scene.weak||1)});acc-=h;n++;
+      if(s){const t=performance.now();if(t-lastRip>120){lastRip=t;rip(Math.min(.16,.05+s*.02))}
+        if(!ripped){ripped=true;toast(set.scene==='bridge'?'Snap! The bridge gave way':set.scene==='hammock'?'Oops, the hammock ripped':'Rrrrip!','--pink',true);if(set.scene==='bridge')sfx.thud(20)}}}
+    if(n===8)acc=0;
+    for(const b of cloth.balls)if(b.bump){sfx.thud(b.bump);b.bump=0}
+    const alive=cloth.alive.reduce((a,v)=>a+v,0);
+    if(!shredded&&alive<cloth.A.length*.6){shredded=true;toast("That's shredded!",'--cor')}
+    if(frameN++%6===0){$('s-th').textContent=alive.toLocaleString();$('s-torn').textContent=cloth.torn.toLocaleString();$('s-ball').textContent=cloth.balls.length}
+  }
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const IC={
+  pause:'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  on:'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  off:'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+};
+$('picks').innerHTML=TOOLS.map(([id,n,c,svg],k)=>`<button class="pick" role="radio" data-t="${id}" style="--ring:${c}" aria-label="${n}, key ${k+1}"><svg viewBox="0 0 30 30" aria-hidden="true">${svg}</svg>${n}</button>`).join('');
+const TEARN=['','Easily','Quite easily','Normal','Hardly','Never'];
+function ui(){
+  $('g').value=set.g;$('g-o').textContent=(+set.g).toFixed(1)+'×';$('w').value=set.w;$('w-o').textContent=+set.w?(+set.w).toFixed(1):'Calm';
+  $('it').value=set.it;$('it-o').textContent=set.it;$('te').value=set.te;$('te-o').textContent=TEARN[set.te];
+  $('pause').innerHTML=paused?IC.play:IC.pause;$('pause').setAttribute('aria-label',paused?'Play':'Pause');
+  $('tool-snd').innerHTML=set.snd?IC.on:IC.off;$('tool-snd').setAttribute('aria-pressed',set.snd);
+  for(const b of document.querySelectorAll('.pick'))b.setAttribute('aria-checked',b.dataset.t===set.tool);
+  for(const b of document.querySelectorAll('#presets button[data-p]'))b.setAttribute('aria-pressed',b.dataset.p===set.scene);
+  $('windb').setAttribute('aria-pressed',+set.w>.3);$('windb').setAttribute('aria-label',+set.w>.3?'Stop the wind':'Start the wind');
+  $('badge').textContent=TOOLS.find(t=>t[0]===set.tool)[1];$('badge').style.background=TOOLS.find(t=>t[0]===set.tool)[2];
+  stage.className='t-'+set.tool;
+}
+function toggleSettings(open=$('panel').hidden){$('panel').hidden=!open;$('tool-set').setAttribute('aria-pressed',open)}
+const pickTool=t=>{set.tool=t;ui();sfx.click()};
+$('picks').addEventListener('click',e=>{const b=e.target.closest('.pick');if(b)pickTool(b.dataset.t)});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){load(b.dataset.p);sfx.click();toast(scene.lead,'--sky')}});
+const toggleWind=()=>{set.w=+set.w>.3?0:1.6;ui();sfx.click();if(+set.w)toast('Whoosh!','--sky')};
+$('windb').addEventListener('click',toggleWind);
+for(const k of['g','w','it','te'])$(k).addEventListener('input',e=>{set[k]=+e.target.value;ui()});
+const togglePause=()=>{paused=!paused;last=performance.now();ui()};
+$('pause').addEventListener('click',togglePause);
+$('tool-reset').addEventListener('click',()=>{load(set.scene);toast('Good as new','--lil')});
+$('tool-snd').addEventListener('click',()=>{set.snd=!set.snd;ui();sfx.click()});
+$('tool-set').addEventListener('click',()=>toggleSettings());
+$('unpin').addEventListener('click',()=>{cloth.pin.fill(0);toast('Down it goes!','--cor')});
+$('clearb').addEventListener('click',()=>{cloth.balls=[]});
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,a'))return;const k=e.key;
+  if(/^[1-4]$/.test(k))pickTool(TOOLS[+k-1][0]);
+  else if(k===' '&&!e.target.closest('button')){e.preventDefault();togglePause()}
+  else if(k==='w'||k==='W')toggleWind();
+  else if(k==='r'||k==='R')load(set.scene);
+  else if(k==='Escape')toggleSettings(false);
+});
+addEventListener('resize',()=>{resize();load(set.scene)});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({set:{...set}}));
+function start(d){
+  if(d?.set)Object.assign(set,d.set);
+  resize();const keep={...set};load(set.scene);if(d?.set){Object.assign(set,{w:keep.w,tool:keep.tool});ui()}
+  requestAnimationFrame(frame);
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

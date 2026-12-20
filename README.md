@@ -12,6 +12,7 @@ physics/
   gravity.html        Gravity playground: an n-body simulation
   pendulum.html       Double pendulum: chaos with twin, triplet or swarm copies
   sand.html           Falling sand: a cellular automaton sandbox
+  cloth.html          Cloth simulation: tearable Verlet cloth
 ```
 
 ## Run it locally
@@ -53,3 +54,13 @@ This one is a toy, not a physics simulation: the rules are chosen to look right,
 ## Deploying
 
 Any static host works, for example GitHub Pages, Netlify or Cloudflare Pages. Point the bitscribe.io domain at it.
+
+## Cloth simulation
+
+`physics/cloth.html`. Grab, stretch, rip and snip a sheet of fabric, pin it in new places, and drop heavy balls onto it.
+
+- Scenes: a curtain, a flag in the wind, a hammock and a rope bridge
+- Each point of the cloth uses Verlet integration: it remembers where it was a moment ago, so its speed is just the difference. Threads between neighbouring points are distance constraints, solved several times per step (the Stiffness setting). A thread snaps when it is still stretched past its limit after solving
+- Balls are about 50 times heavier than a point of cloth, so they sag the fabric and can break the bridge (anywhere from 1 to 6 balls on the Normal setting, depending on where they land)
+- Checked: a hanging rope settles into a catenary within 0.2% of the textbook sag; the curtain hangs with about 0.7% stretch and doesn't tear on its own; setting tearing to Never stops all rips; it runs about 1,100 steps a second, where the page needs 120
+- Simplified: there is no air resistance beyond simple damping, the cloth can pass through itself, wind pushes every point the same way rather than flowing around the fabric, and balls collide with the points of the cloth, not the gaps between them
