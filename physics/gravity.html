@@ -176,6 +176,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 {
 const $=id=>document.getElementById(id);
 const cv=$('sky'),ctx=cv.getContext('2d'),stage=$('stage');
+/* SIM START */
 const PAL=['#7cc6ff','#ff7aa8','#ffd166','#c9b6ff','#8ee3d1','#ffa36c'];
 const MASS={moon:0.5,planet:6,star:900};
 const BASE_G=100,EPS=3,STAR=300;
@@ -235,6 +236,15 @@ const scenes={
 function stillCentre(){const tm=bodies.reduce((s,b)=>s+b.m,0),px=bodies.reduce((s,b)=>s+b.m*b.vx,0)/tm,py=bodies.reduce((s,b)=>s+b.m*b.vy,0)/tm;for(const b of bodies){b.vx-=px;b.vy-=py}}
 function load(name){bodies=[];sparks=[];set.scene=name;scenes[name]();accel(bodies);fitView();ui()}
 function fitView(){const span=set.scene==='lone'?260:set.scene==='eight'?230:380;view={x:0,y:-Math.min(60,H*.06),s:Math.max(.25,Math.min(2,Math.min(W,H*.8)/2/span*(W<500?1.35:1)))}}
+// circular-orbit speed around whatever pulls hardest here, used by tap-to-orbit
+function orbitVel(x,y,m=0){
+  let best=null,score=0;
+  for(const b of bodies){const d2=(b.x-x)**2+(b.y-y)**2;const s=b.m/d2;if(s>score){score=s;best=b}}
+  if(!best)return[0,0];
+  const dx=x-best.x,dy=y-best.y,d=Math.hypot(dx,dy)||1,v=Math.sqrt(G()*(best.m+m)/d);
+  return[best.vx-dy/d*v,best.vy+dx/d*v];
+}
+/* SIM END */
 
 /* ---------- sound ---------- */
 let ac=null;
@@ -296,13 +306,6 @@ function predict(x,y,vx,vy,m){
   for(let k=0;k<steps;k++){step(list,dt);pts.push([me.x,me.y]);
     if(list.some(b=>b!==me&&Math.hypot(b.x-me.x,b.y-me.y)<b.r+me.r))break}
   return pts;
-}
-function orbitVel(x,y,m=0){
-  let best=null,score=0;
-  for(const b of bodies){const d2=(b.x-x)**2+(b.y-y)**2;const s=b.m/d2;if(s>score){score=s;best=b}}
-  if(!best)return[0,0];
-  const dx=x-best.x,dy=y-best.y,d=Math.hypot(dx,dy)||1,v=Math.sqrt(G()*(best.m+m)/d);
-  return[best.vx-dy/d*v,best.vy+dx/d*v];
 }
 
 /* ---------- input ---------- */

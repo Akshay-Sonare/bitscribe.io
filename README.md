@@ -29,6 +29,25 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000.
 
+
+## Physics tests
+
+Every experiment has automated checks in `tests/`, one file per toy. They load the physics code straight out of each page (the part between its `/* SIM START */` and `/* SIM END */` markers), so they test exactly what runs in the browser. Run them all with:
+
+```bash
+npm test
+```
+
+They need Node 20 or newer and nothing else. They take about 20 seconds, and also run on GitHub on every push.
+
+| File | What it checks |
+|---|---|
+| `gravity.test.js` | Energy held in every scene, Kepler's third law, circular tap-to-orbit, stable solar system, merges keep momentum |
+| `pendulum.test.js` | Equations match an independent derivation, energy held, textbook swing times, friction only removes energy, chaos |
+| `sand.test.js` | Nothing lost, pile slope, water levels out, oil floats, fire and lava, falling stone, Archimedes floating wood |
+| `cloth.test.js` | Hanging rope matches the catenary, no tearing on normal grabs, big pulls rip, ball physics, nothing falls through |
+| `ink.test.js` | Water can't be squashed or leak through walls, ink is kept, buoyancy, exact viscosity, river flow, vortex shedding |
+
 ## Gravity playground
 
 - Newtonian gravity between every pair of bodies (F = G·m₁·m₂ / r²)

@@ -182,6 +182,7 @@ const colour=(i,n)=>n>6?`hsl(${(42+i*(300/n))%360} 95% 70%)`:COL[i];
 const SCENES={gentle:[20,20,0,0],drop:[110,150,0,0],upside:[179,180,0,0],spin:[0,0,0,14]};
 
 /* ---------- physics: exact equations of motion, RK4 ---------- */
+/* SIM START */
 const arms=()=>{const l1=2/(1+set.lr);return[l1,2-l1]};
 const grav=()=>9.81*set.g;
 function deriv(a1,a2,w1,w2){
@@ -206,6 +207,7 @@ function energy(p){
 }
 const lap=a=>Math.floor((a+Math.PI)/TAU);
 function tips(p){const[l1,l2]=arms();const x1=l1*Math.sin(p.a1),y1=l1*Math.cos(p.a1);return[x1,y1,x1+l2*Math.sin(p.a2),y1+l2*Math.cos(p.a2)]}
+/* SIM END */
 
 /* ---------- setup ---------- */
 function build(m){
