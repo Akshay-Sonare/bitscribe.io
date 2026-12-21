@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Akshay Sonare">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c12">
+<title>Lost in space · bitscribe lab</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0c12;--bg2:#15122b;--ink:#fff;--dim:#c5c0e0;--deep:#1d1433;--yel:#ffd166;--yel-d:#c99a2e;--cor:#ff6b4a;--cor-d:#b8432b;--sky:#7cc6ff;--sky-d:#3f86c0;--pink:#ff7aa8;--pink-d:#c04673;--mint:#8ee3d1;--mint-d:#45a491;--lil:#c9b6ff;--lil-d:#8a72d1}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;overflow-x:clip}
+#sky{position:fixed;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+header,main,footer{position:relative;z-index:1}
+header{display:flex;align-items:center;padding:18px clamp(18px,4vw,40px);pointer-events:none}
+header a{pointer-events:auto}
+.logo{display:flex;align-items:center;gap:10px;font:700 24px/1 Fredoka,sans-serif;text-decoration:none;color:#fff}
+.logo span{color:var(--cor)}
+.logo svg{width:38px;height:38px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 20px 40px;pointer-events:none}
+main a,main button{pointer-events:auto}
+.sticker{font:600 15px/1 Fredoka,sans-serif;display:inline-block;background:var(--c);color:var(--deep);padding:8px 14px;border-radius:999px;box-shadow:0 3px 0 var(--d);transform:rotate(var(--r,-3deg))}
+.big{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.5vw,16px);font:700 clamp(110px,22vw,220px)/1 Fredoka,sans-serif;margin:14px 0 4px;color:var(--yel);text-shadow:0 8px 0 var(--yel-d)}
+.big .d{display:inline-block;animation:bob 3.2s ease-in-out infinite}
+.big .d:last-child{animation-delay:-1.6s}
+.planet{width:clamp(110px,21vw,210px);height:clamp(110px,21vw,210px);flex:none;animation:bob 3.2s ease-in-out infinite;animation-delay:-.8s}
+.planet .moon{transform-origin:100px 100px;animation:orbit 6s linear infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(2deg)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+h1{font:700 clamp(30px,5vw,48px)/1.1 Fredoka,sans-serif;margin:8px 0 10px}
+.lead{color:var(--dim);font-size:clamp(17px,2.2vw,20px);max-width:560px;margin:0 auto}
+code{font:600 .95em/1 ui-monospace,Menlo,monospace;background:var(--deep);color:var(--mint);padding:3px 8px;border-radius:8px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:26px 0 8px}
+.btn{font:600 18px/1 Fredoka,system-ui,sans-serif;display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 24px;border-radius:18px;border:0;background:var(--c,var(--yel));color:var(--deep);box-shadow:0 5px 0 var(--d,var(--yel-d));text-decoration:none;cursor:pointer;transition:transform .08s,box-shadow .08s,filter .15s}
+.btn:hover{filter:brightness(1.07);transform:translateY(-2px);box-shadow:0 7px 0 var(--d,var(--yel-d))}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--d,var(--yel-d))}
+.btn.ghost{--c:#2a2450;--d:#16122e;color:#fff}
+.btn svg{width:22px;height:22px}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.toys{margin-top:22px;color:var(--dim);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px}
+.chip{font:600 16px/1 Fredoka,sans-serif;text-decoration:none;color:var(--deep);background:var(--c);box-shadow:0 4px 0 var(--d);padding:11px 16px;border-radius:999px;transition:transform .08s,box-shadow .08s}
+.chip:nth-child(odd){transform:rotate(-2deg)}.chip:nth-child(even){transform:rotate(2deg)}
+.chip:hover{transform:translateY(-2px) rotate(0)}
+.hud{font:600 14px/1 Fredoka,sans-serif;color:var(--dim);margin-top:18px;opacity:.9}
+.toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-20px);opacity:0;background:var(--c,var(--yel));color:var(--deep);font:600 18px/1.2 Fredoka,sans-serif;padding:12px 20px;border-radius:16px;box-shadow:0 5px 0 var(--d,var(--yel-d));z-index:5;pointer-events:none;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0) rotate(-1.5deg)}
+footer{text-align:center;padding:0 20px 22px;color:var(--dim);font-size:15px;pointer-events:none}
+footer a{pointer-events:auto;color:var(--yel);font:600 15px/1 Fredoka,sans-serif;text-decoration:none;border-bottom:2px solid currentColor}
+@media (prefers-reduced-motion:reduce){.big .d,.planet,.planet .moon{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+  <a class="logo" href="/" aria-label="bitscribe home"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="17" ry="7" fill="none" stroke="#7cc6ff" stroke-width="2.5" transform="rotate(-25 20 20)"/><circle cx="20" cy="20" r="8" fill="#ffd166"/><circle cx="34" cy="12" r="3.5" fill="#ff6b4a"/></svg><b>bitscribe<span>.io</span></b></a>
+</header>
+<main>
+  <span class="sticker" style="--c:var(--pink);--d:var(--pink-d)">Error 404</span>
+  <div class="big" role="img" aria-label="404">
+    <span class="d" aria-hidden="true">4</span>
+    <svg class="planet" id="planet" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="58" fill="#7cc6ff"/>
+      <path d="M48 82c30 8 70-6 104 4M44 112c34 10 78-4 112 6" stroke="#3f86c0" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <circle cx="80" cy="80" r="9" fill="#bfe3ff"/>
+      <ellipse cx="100" cy="100" rx="94" ry="26" fill="none" stroke="#ffd166" stroke-width="9" transform="rotate(-18 100 100)" stroke-dasharray="210 90" stroke-dashoffset="-40"/>
+      <g class="moon"><circle cx="100" cy="12" r="11" fill="#ff6b4a"/></g>
+    </svg>
+    <span class="d" aria-hidden="true">4</span>
+  </div>
+  <h1>This page drifted out of orbit</h1>
+  <p class="lead">We searched the whole galaxy for <code id="path">this page</code>, but it isn't here. Maybe it was flung too hard.</p>
+  <div class="acts">
+    <a class="btn" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z" fill="currentColor"/></svg>Back to the lab</a>
+    <button class="btn ghost" id="probe" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l4-4M14 4c3 0 6 3 6 6l-7 7-6-6zM15 9h.01" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Launch a search probe</button>
+  </div>
+  <p class="toys">Or jump straight to a toy:</p>
+  <nav class="chips" aria-label="Experiments">
+    <a class="chip" style="--c:var(--cor);--d:var(--cor-d)" href="/physics/gravity.html">Gravity playground</a>
+    <a class="chip" style="--c:var(--pink);--d:var(--pink-d)" href="/physics/pendulum.html">Double pendulum</a>
+    <a class="chip" style="--c:var(--mint);--d:var(--mint-d)" href="/physics/sand.html">Falling sand</a>
+    <a class="chip" style="--c:var(--sky);--d:var(--sky-d)" href="/physics/cloth.html">Cloth simulation</a>
+    <a class="chip" style="--c:var(--lil);--d:var(--lil-d)" href="/physics/ink.html">Ink in water</a>
+  </nav>
+  <p class="hud" id="hud" aria-live="polite">Tap anywhere in space to launch a probe</p>
+</main>
+<footer>a lab by <a href="https://github.com/Akshay-Sonare" rel="author">Akshay Sonare</a></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const p=decodeURIComponent(location.pathname);
+document.getElementById('path').textContent=p.length>60?p.slice(0,57)+'…':p;
+
+const cv=document.getElementById('sky'),g=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,dpr,stars=[];
+function size(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+  stars=[];const n=Math.round(W*H/5000);
+  for(let i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,t:Math.random()*6.3,v:.02+Math.random()*.1});
+}
+addEventListener('resize',size);size();
+
+// The planet in the middle pulls on probes: a tiny gravity well, like the gravity playground.
+function well(){const r=document.getElementById('planet').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,R:r.width*.29}}
+const COLS=['#ff6b4a','#ff7aa8','#8ee3d1','#7cc6ff','#c9b6ff','#ffd166'];
+const probes=[],sparks=[];let launched=0,captured=0;
+const LINES=[
+  n=>`Probe ${n} found… nothing. Just space dust.`,
+  n=>`Probe ${n} reports: no page here, only vibes.`,
+  n=>`Probe ${n} waved at a passing comet.`,
+  n=>`Probe ${n} checked behind the moon. Empty.`,
+  n=>`Probe ${n} says the toys are back at the lab!`,
+];
+const toast=document.getElementById('toast'),hud=document.getElementById('hud');let tt;
+function say(t,c){toast.textContent=t;toast.style.setProperty('--c',c);toast.style.setProperty('--d','rgba(0,0,0,.35)');toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2200)}
+let ac;function beep(f,d,type){try{ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.8,ac.currentTime+d);v.gain.setValueAtTime(.07,ac.currentTime);v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+function launch(x,y){
+  const w=well();launched++;
+  const col=COLS[launched%COLS.length];
+  // aim roughly across the planet so the pull bends the path
+  const dx=w.x-x,dy=w.y-y,d=Math.hypot(dx,dy)||1;
+  const sp=260+Math.random()*120,side=(Math.random()<.5?-1:1)*(.1+Math.random()*.6);
+  let vx=(dx/d)*sp+(-dy/d)*sp*side,vy=(dy/d)*sp+(dx/d)*sp*side;
+  if(d<w.R*1.6){const a=Math.random()*6.28;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
+  probes.push({x,y,vx,vy,col,life:0,trail:[]});
+  beep(420,.18,'triangle');
+  hud.textContent=`Probes launched: ${launched}` + (captured?` · captured by the planet: ${captured}`:'');
+  if(launched===1||launched%3===0)say(LINES[Math.floor(launched/3)%LINES.length](launched),col);
+}
+cv.addEventListener('pointerdown',e=>launch(e.clientX,e.clientY));
+document.getElementById('probe').addEventListener('click',()=>{
+  const side=Math.random()<.5;launch(side?20:W-20,H*(.25+Math.random()*.5));
+});
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;
+  g.clearRect(0,0,W,H);
+  for(const s of stars){if(!reduce)s.t+=s.v;g.globalAlpha=.35+.45*(.5+.5*Math.sin(s.t));g.fillStyle='#fff';g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()}
+  g.globalAlpha=1;
+  const w=well(),GM=w.R*w.R*3500;
+  for(let i=probes.length-1;i>=0;i--){
+    const q=probes[i];
+    for(let k=0;k<4;k++){
+      const h=dt/4,dx=w.x-q.x,dy=w.y-q.y,r2=dx*dx+dy*dy+400,r=Math.sqrt(r2),a=GM/r2;
+      q.vx+=a*dx/r*h;q.vy+=a*dy/r*h;q.x+=q.vx*h;q.y+=q.vy*h;
+      if(r<w.R){ // swallowed by the planet
+        captured++;for(let j=0;j<14;j++){const t=Math.random()*6.28,s=60+Math.random()*140;sparks.push({x:q.x,y:q.y,vx:Math.cos(t)*s,vy:Math.sin(t)*s,life:0,col:q.col})}
+        beep(160,.25,'sawtooth');say('Bonk! The planet ate a probe.',q.col);
+        hud.textContent=`Probes launched: ${launched} · captured by the planet: ${captured}`;
+        q.dead=true;break;
+      }
+    }
+    q.life+=dt;q.trail.push(q.x,q.y);if(q.trail.length>120)q.trail.splice(0,2);
+    const off=q.x<-200||q.x>W+200||q.y<-200||q.y>H+200;
+    if(q.dead||q.life>7||off){probes.splice(i,1);continue}
+    g.strokeStyle=q.col;g.lineWidth=2.5;g.lineCap='round';g.globalAlpha=.55;g.beginPath();
+    for(let j=0;j<q.trail.length;j+=2)j?g.lineTo(q.trail[j],q.trail[j+1]):g.moveTo(q.trail[j],q.trail[j+1]);
+    g.stroke();g.globalAlpha=1;g.fillStyle=q.col;g.beginPath();g.arc(q.x,q.y,6,0,7);g.fill();
+    g.fillStyle='#fff';g.beginPath();g.arc(q.x-1.5,q.y-1.5,2,0,7);g.fill();
+  }
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life+=dt;if(s.life>.6){sparks.splice(i,1);continue}
+    s.x+=s.vx*dt;s.y+=s.vy*dt;g.globalAlpha=1-s.life/.6;g.fillStyle=s.col;g.beginPath();g.arc(s.x,s.y,3,0,7);g.fill()}
+  g.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

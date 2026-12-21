@@ -8,6 +8,7 @@ Every page is plain HTML, CSS and JavaScript drawn on a `<canvas>`. There is no 
 
 ```
 index.html            Lab homepage
+404.html              "Lost in space" page for missing links, with probes you can launch
 physics/
   gravity.html        Gravity playground: an n-body simulation
   pendulum.html       Double pendulum: chaos with twin, triplet or swarm copies
