@@ -175,12 +175,15 @@ function makeFluid(nx,ny,h){
     return(1-tx)*(1-ty)*f[c]+tx*(1-ty)*f[c+1]+(1-tx)*ty*f[c+nx]+tx*ty*f[c+nx+1]};
   F.vel=(x,y)=>[sample(x,y,F.u,0,h/2),sample(x,y,F.v,h/2,0)];
   // Gauss-Seidel with over-relaxation: each pass nudges the four faces of every water cell until what flows in flows out
-  const L=new Int32Array(n),ax0=A(),ax1=A(),ay0=A(),ay1=A(),inv=A();
-  F.project=iters=>{const{u,v,s}=F,om=1.9;let m=0;
-    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!s[c])continue;const ss=s[c-1]+s[c+1]+s[c-nx]+s[c+nx];if(!ss)continue;
+  // The pressure each cell builds up is kept between steps and applied first (a warm start), so steady pushes
+  // like ink resting on the floor are cancelled at once instead of being re-solved from nothing every step.
+  const L=new Int32Array(n),ax0=A(),ax1=A(),ay0=A(),ay1=A(),inv=A();F.P=A();
+  F.project=iters=>{const{u,v,s,P}=F,om=1.9;let m=0;
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;const ss=s[c]?s[c-1]+s[c+1]+s[c-nx]+s[c+nx]:0;if(!ss){P[c]=0;continue}
       L[m++]=c;ax0[c]=s[c-1];ax1[c]=s[c+1];ay0[c]=s[c-nx];ay1[c]=s[c+nx];inv[c]=om/ss}
+    for(let k=0;k<m;k++){const c=L[k],p=P[c];if(p){u[c]-=ax0[c]*p;u[c+1]+=ax1[c]*p;v[c]-=ay0[c]*p;v[c+nx]+=ay1[c]*p}}
     for(let it=0;it<iters;it++)for(let k=0;k<m;k++){const c=L[k],p=(u[c]-u[c+1]+v[c]-v[c+nx])*inv[c];
-      u[c]-=ax0[c]*p;u[c+1]+=ax1[c]*p;v[c]-=ay0[c]*p;v[c+nx]+=ay1[c]*p}};
+      u[c]-=ax0[c]*p;u[c+1]+=ax1[c]*p;v[c]-=ay0[c]*p;v[c+nx]+=ay1[c]*p;P[c]+=p}};
   F.maxDiv=()=>{const{u,v,s}=F;let m=0;for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;if(!s[c])continue;
     m=Math.max(m,Math.abs(u[c+1]-u[c]+v[c+nx]-v[c]))}return m};
   const extrapolate=()=>{const{u,v}=F;for(let i=0;i<nx;i++){u[i]=u[i+nx];u[i+(ny-1)*nx]=u[i+(ny-2)*nx]}
@@ -191,13 +194,15 @@ function makeFluid(nx,ny,h){
       w[c]=((v[c+1]+v[c+1+nx])-(v[c-1]+v[c-1+nx])-(u[c+nx]+u[c+nx+1])+(u[c-nx]+u[c-nx+1]))/(4*h)}
     for(let j=2;j<ny-2;j++)for(let i=2;i<nx-2;i++){const c=i+j*nx;if(!s[c]){fx[c]=fy[c]=0;continue}
       const gx=Math.abs(w[c+1])-Math.abs(w[c-1]),gy=Math.abs(w[c+nx])-Math.abs(w[c-nx]),l=Math.sqrt(gx*gx+gy*gy)+1e-9;
-      fx[c]=k*h*(gy/l)*w[c];fy[c]=-k*h*(gx/l)*w[c]}
+      // fades out for very weak spin, so it can't blow up tiny rounding ripples in still water
+      const ww=w[c]*w[c],q=k*h*w[c]*ww/(ww+1);fx[c]=q*(gy/l);fy[c]=-q*(gx/l)}
     for(let j=2;j<ny-2;j++)for(let i=2;i<nx-2;i++){const c=i+j*nx;
       if(s[c]&&s[c-1])u[c]+=(fx[c]+fx[c-1])*.5;if(s[c]&&s[c-nx])v[c]+=(fy[c]+fy[c-nx])*.5}};
   // viscosity: implicit diffusion of each velocity component, so thick fluids stay stable
-  const diffuse=a=>{const{u,v,s}=F;for(let it=0;it<12;it++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;
-    if(s[c]&&s[c-1])u[c]=(u[c]+a*(u[c-1]+u[c+1]+u[c-nx]+u[c+nx]))/(1+4*a);
-    if(s[c]&&s[c-nx])v[c]=(v[c]+a*(v[c-1]+v[c+1]+v[c-nx]+v[c+nx]))/(1+4*a)}};
+  // (solves (1 - a*Laplacian) u_new = u_old with Gauss-Seidel, keeping u_old fixed on the right-hand side)
+  const diffuse=a=>{const{u,v,s,nu,nv}=F;nu.set(u);nv.set(v);for(let it=0;it<20;it++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;
+    if(s[c]&&s[c-1])u[c]=(nu[c]+a*(u[c-1]+u[c+1]+u[c-nx]+u[c+nx]))/(1+4*a);
+    if(s[c]&&s[c-nx])v[c]=(nv[c]+a*(v[c-1]+v[c+1]+v[c-nx]+v[c+nx]))/(1+4*a)}};
   const advectVel=dt=>{const{u,v,s,nu,nv}=F,h2=h/2;nu.set(u);nv.set(v);
     for(let j=1;j<ny-1;j++)for(let i=1;i<nx;i++){const c=i+j*nx;if(!(s[c]&&s[c-1]))continue;
       const vv=(v[c-1]+v[c]+v[c-1+nx]+v[c+nx])*.25;nu[c]=sample(i*h-dt*u[c],j*h+h2-dt*vv,u,0,h2)}
@@ -302,12 +307,13 @@ function load(name){
     const R=Math.max(4,Math.round((ny-2)*.085)),ci=Math.round(nx*.24),cj=Math.round(ny/2)+1;
     for(let j=cj-R-1;j<=cj+R+1;j++)for(let i=ci-R-1;i<=ci+R+1;i++){if((i-ci)**2+(j-cj)**2<=R*R+.5){F.s[i+j*nx]=0;F.fix[i+j*nx]=1}}
     deco.rock={x:(ci+.5)*h-h,y:(cj+.5)*h-h,r:(R+.5)*h};
-    for(let j=1;j<ny-1;j++)for(let i=1;i<nx;i++){const c=i+j*nx;if(F.s[c]&&F.s[c-1])F.u[c]=F.inflow}F.project(200)}
-  if(name==='whirl'){const cx=nx*h/2,cy=ny*h/2,m=Math.min(nx-2,ny-2)*h,rc=m*.16,G=2*Math.PI*rc*520*Math.min(1,m/550)/.638;
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx;i++){const c=i+j*nx;if(F.s[c]&&(F.s[c-1]||i===1))F.u[c]=F.inflow}F.project(200)}
+  if(name==='whirl'){const cx=nx*h/2,cy=ny*h/2,m=Math.min(nx-2,ny-2)*h,rc=m*.16,G=2*Math.PI*rc*330*Math.min(1,m/550)/.638;
     const vt=r=>r<1e-6?0:G/(2*Math.PI*r)*(1-Math.exp(-(r*r)/(rc*rc)));
     for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=i+j*nx;
-      let x=i*h-cx,y=(j+.5)*h-cy,r=Math.hypot(x,y);F.u[c]=-vt(r)*y/(r||1);
-      x=(i+.5)*h-cx;y=j*h-cy;r=Math.hypot(x,y);F.v[c]=vt(r)*x/(r||1);
+      // only faces between two water cells get a speed: nothing may flow through the tank's walls
+      let x=i*h-cx,y=(j+.5)*h-cy,r=Math.hypot(x,y);if(F.s[c-1])F.u[c]=-vt(r)*y/(r||1);
+      x=(i+.5)*h-cx;y=j*h-cy;r=Math.hypot(x,y);if(F.s[c-nx])F.v[c]=vt(r)*x/(r||1);
       x=(i+.5)*h-cx;y=(j+.5)*h-cy;r=Math.hypot(x,y);
       if(r<m*.37&&r>m*.03){const k=((Math.atan2(y,x)/(2*Math.PI)+1)*6|0)%6,a=Math.min(1,(m*.37-r)/(h*2))*1.2;F.d[c]=a;F.r[c]=a*RGB[k][0];F.g[c]=a*RGB[k][1];F.b[c]=a*RGB[k][2]}}
     F.project(200)}
