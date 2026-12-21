@@ -14,6 +14,8 @@ physics/
   sand.html           Falling sand: a cellular automaton sandbox
   cloth.html          Cloth simulation: tearable Verlet cloth
   ink.html            Ink in water: an incompressible fluid solver
+img/share/           Share-preview images (1200 × 630), one per page
+favicon.svg           Tab icon, with favicon-32.png and apple-touch-icon.png as fallbacks
 ```
 
 ## Run it locally
